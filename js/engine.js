@@ -169,20 +169,35 @@ export function retirerStock(state, id, g) {
 }
 
 // ---------- Faisabilité d'une recette avec un stock (avec remplacements) ----------
+// Familles d'aliments : servent aux remplacements quand la recette exacte n'est pas possible.
+const FAMILLES = {
+  legume: ['brocoli', 'haricots', 'epinards', 'melange', 'petitspois', 'choufleur', 'poivron', 'champignon', 'courgette', 'poireau', 'carotte'],
+  viande: ['poulet', 'dinde', 'boeuf', 'lardons', 'jambon', 'chorizo', 'saucisse', 'knacki'],
+  fromage: ['emmental', 'mozza', 'parmesan', 'feta'],
+  pates: ['pates', 'nouilles'],
+  grains: ['riz', 'couscous', 'quinoa'],
+};
+const FAMILLE = Object.fromEntries(Object.entries(FAMILLES).flatMap(([f, ids]) => ids.map((id) => [id, f])));
+// Ingrédients dont on peut se passer : la recette reste faisable sans eux.
+const OPTIONNELS = new Set(['oignon', 'ail', 'citron', 'emmental', 'mozza', 'parmesan', 'feta', 'champignon', 'mais', 'tomate', 'herbes', 'pain']);
+export const estOptionnel = (id) => OPTIONNELS.has(id);
 export function analyse(state, r, portions, simStock) {
   const q = (id) => (ING[id]?.base ? ((simStock[id] ?? quantite(state, id)) ? Infinity : 0) : (simStock[id] ?? quantite(state, id)));
-  const manque = []; const remplace = []; let couvert = 0; let total = 0;
+  const manque = []; const remplace = []; const sans = []; let couvert = 0; let total = 0;
   for (const { id, g } of besoinsRecette(state, r, portions)) {
     const i = ING[id]; if (!i || id === 'sel') continue;
     if (i.base) { if (!q(id)) manque.push({ id, g, base: true }); continue; }
     total += 1;
     const tol = i.piece && !i.fraction ? 0.75 : 0.8;
     if (q(id) >= g * tol) { couvert += 1; continue; }
-    const sub = (SUBS[id] || []).find((s) => q(s) >= g * tol);
+    const deja = (x) => r.ing.some(([j]) => j === x) || remplace.some((rp) => rp.par === x);
+    let sub = (SUBS[id] || []).find((x) => q(x) >= g * tol && !deja(x));
+    if (!sub && FAMILLE[id]) sub = FAMILLES[FAMILLE[id]].filter((x) => x !== id && !deja(x) && q(x) >= g * tol).sort((a, b) => q(b) - q(a))[0];
     if (sub) { remplace.push({ de: id, par: sub, g }); couvert += 1; continue; }
+    if (OPTIONNELS.has(id)) { sans.push(id); continue; }
     manque.push({ id, g: Math.max(0, g - q(id)) });
   }
-  return { ok: !manque.some((m) => !m.base), manque, remplace, couverture: total ? couvert / total : 1 };
+  return { ok: !manque.some((m) => !m.base), manque, remplace, sans, couverture: total ? couvert / total : 1 };
 }
 function consommer(state, r, portions, sim, remplace = []) {
   for (const { id, g } of besoinsRecette(state, r, portions)) {
@@ -278,7 +293,7 @@ export function planifier(state, { refaire = false } = {}) {
       if (portions > 1 && estGamelle(state, suivants[0][0], suivants[0][1]) && !r.gamelle) portions = 1;
       const a = analyse(state, r, portions, sim);
       if (avantCourses && !a.ok) continue;
-      let score = a.couverture * 4 + urgence(state, r) * 2 - a.remplace.length * 0.5 - a.manque.length * 0.6;
+      let score = a.couverture * 4 + urgence(state, r) * 2 - a.remplace.length * 0.5 - a.sans.length * 0.4 - a.manque.length * 0.6;
       const vu = recents.lastIndexOf(r.id); if (vu >= 0) score -= 6 - Math.min(5, (recents.length - vu) * 0.5);
       const pr = proteine(r); if (pr) score -= 1.6 * protRecentes.slice(-4).filter((x) => x === pr).length;
       if (state.favoris.includes(r.id)) score += 1;

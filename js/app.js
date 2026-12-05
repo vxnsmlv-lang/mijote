@@ -268,7 +268,7 @@ function ficheRecette(r, ctx = {}) {
     <ul class="ingredients">${bes.filter((b) => b.id !== 'sel').map(({ id, g }) => {
       const i = ING[id]; const rp = remplace.find((x) => x.de === id); const q = E.quantite(S, id);
       const ok = i.base ? q > 0 : q >= g * 0.8;
-      return `<li class="${ok || rp ? '' : 'manque'}"><span class="ing-nom">${esc(rp ? ING[rp.par].nom : i.nom)}${rp ? ` <small>(à la place de ${esc(i.nom.toLowerCase())})</small>` : ''}</span><span class="ing-q">${esc(i.base && !i.cc && !i.cs ? '' : E.mesureComplete(rp ? rp.par : id, g))}</span>${ok || rp ? '' : '<span class="pastille manque">à acheter</span>'}</li>`;
+      return `<li class="${ok || rp ? '' : 'manque'}"><span class="ing-nom">${esc(rp ? ING[rp.par].nom : i.nom)}${rp ? ` <small>(à la place de ${esc(i.nom.toLowerCase())})</small>` : ''}</span><span class="ing-q">${esc(i.base && !i.cc && !i.cs ? '' : E.mesureComplete(rp ? rp.par : id, g))}</span>${ok || rp ? '' : E.estOptionnel(id) ? '<span class="pastille creme">facultatif</span>' : '<span class="pastille manque">à acheter</span>'}</li>`;
     }).join('')}<li><span class="ing-nom">Sel</span><span class="ing-q">selon ton goût</span></li></ul>
     <h3>Préparation</h3>
     <ol class="etapes">${r.etapes.map((e) => `<li>${esc(e)}</li>`).join('')}</ol>
