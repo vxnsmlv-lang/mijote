@@ -188,6 +188,7 @@ function carteBienvenue() {
     <p>Ton assistante de cuisine : elle te propose quoi manger avec ce que tu as, en quelles quantités, et quand faire les courses.</p>
     <ol class="etapes-intro"><li>Renseigne ton profil (pour ajuster les quantités)</li><li>Fais le tour de ta cuisine</li><li>Laisse Mijote préparer ta semaine</li></ol>
     <button class="btn plein" data-a="aller" data-v="moi">Commencer</button>
+    <button class="lien" data-a="code-config">J'ai un code de configuration</button>
     <button class="lien" data-a="importer">J'ai une sauvegarde à importer</button>
   </section>`;
 }
@@ -381,7 +382,7 @@ function vueMoi() {
 
     <section class="carte"><h3>Sauvegarde</h3>
       <p class="discret">Tes données restent uniquement sur ce téléphone. Exporte-les de temps en temps dans Fichiers ou iCloud.${S.derniereExport ? ` Dernière sauvegarde : ${esc(E.fmtDate(S.derniereExport.slice(0, 10)))}.` : ''}</p>
-      <div class="rangee"><button class="btn" data-a="exporter">${ic('telecharger')} Exporter</button><button class="btn secondaire" data-a="importer">Importer</button></div>
+      <div class="rangee"><button class="btn" data-a="exporter">${ic('telecharger')} Exporter</button><button class="btn secondaire" data-a="importer">Importer</button></div><button class="lien" data-a="code-config">Entrer un code de configuration</button>
       <button class="lien danger" data-a="tout-effacer">Effacer toutes mes données</button></section>
 
     <section class="carte sources"><h3>Sources et limites</h3>
@@ -680,6 +681,13 @@ const actions = {
   'suppr-periode': (el) => { const avant = snap(); S.calendrier.sort((a, b) => a.debut.localeCompare(b.debut)).splice(Number(el.dataset.n), 1); maj({ snapshot: avant }); toast('Période supprimée.', true); },
   'suppr-naimepas': (el) => { S.naimePas = S.naimePas.filter((x) => x !== el.dataset.id); maj(); },
   exporter: () => exporterDonnees(),
+  'code-config': () => feuille(`<h2 class="titre-serif">Code de configuration</h2>
+    <p class="discret">Colle ici le code reçu : ton profil et ton calendrier seront remplis d'un coup.</p>
+    <textarea class="champ" data-i="code-config" rows="4" style="width:100%"></textarea>
+    <button class="btn plein" data-a="code-config-ok">Valider</button>`),
+  'code-config-ok': () => {
+    if (appliquerConfig($('[data-i="code-config"]').value)) { fermerFeuille(); rendre(); } else toast("Ce code n'est pas reconnu.");
+  },
   importer: () => {
     const inp = document.createElement('input'); inp.type = 'file'; inp.accept = '.json,application/json';
     inp.onchange = async () => { try { const d = importer(await inp.files[0].text()); S = d; sauver(S); E.planifier(S); sauver(S); rendre(); toast('Données importées.'); } catch (e) { toast("Ce fichier n'est pas une sauvegarde Mijote."); } };
@@ -905,16 +913,21 @@ document.addEventListener('change', (e) => {
 document.addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.dataset.i === 'ajout-article') actions['ajouter-article'](); });
 
 // ---------------------------------------------------------------- lien de configuration (#setup=…)
-function configDepuisLien() {
-  const m = location.hash.match(/setup=([^&]+)/); if (!m) return;
+function appliquerConfig(code) {
   try {
-    const j = JSON.parse(decodeURIComponent(escape(atob(decodeURIComponent(m[1])))));
+    const brut = decodeURIComponent(String(code).trim().replace(/^.*setup=/, '').replace(/&.*$/, ''));
+    const j = JSON.parse(decodeURIComponent(escape(atob(brut))));
     if (j.profil) S.profil = { ...S.profil, ...j.profil };
     if (j.calendrier) S.calendrier = j.calendrier;
     if (j.naimePas) S.naimePas = j.naimePas;
     S.installe ||= new Date().toISOString();
-    sauver(S); toast('Ton profil et ton calendrier sont configurés !');
-  } catch (e) { console.error(e); }
+    E.planifier(S, { refaire: true }); sauver(S); toast('Ton profil et ton calendrier sont configurés !');
+    return true;
+  } catch (e) { console.error(e); return false; }
+}
+function configDepuisLien() {
+  const m = location.hash.match(/setup=([^&]+)/); if (!m) return;
+  appliquerConfig(m[1]);
   history.replaceState(null, '', location.pathname);
 }
 
