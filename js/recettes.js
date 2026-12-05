@@ -524,6 +524,72 @@ export const RECETTES = [
     subs: ['Poulet → jambon ou dinde', 'Tomate → poivron'],
     conservation: 'À préparer le matin pour une gamelle, sans les faire dorer.',
   },
+  {
+    id: 'steak-puree-express-brocoli', nom: 'Steak haché, purée express et brocoli', cuisine: 'Française', prep: 3, cuisson: 10, garde: 1, gamelle: true,
+    ustensiles: '1 casserole, 1 poêle', ing: [['boeuf', 125], ['puree', 45], ['lait', 100], ['beurre', 8], ['brocoli', 150]],
+    etapes: [
+      "Fais cuire le brocoli surgelé 6 à 7 minutes dans une casserole d'eau bouillante salée, puis égoutte-le et réserve-le dans une assiette.",
+      "Dans la même casserole, fais chauffer le lait avec 10 cl d'eau et une pincée de sel, sans faire bouillir.",
+      "Hors du feu, verse les flocons de purée en pluie, attends 30 secondes puis mélange à la fourchette avec le beurre.",
+      "Pendant ce temps, fais cuire le steak haché dans la poêle bien chaude, 2 à 3 minutes par face (sans matière grasse, il en rend un peu).",
+      "Sers le steak avec la purée et le brocoli.",
+    ],
+    subs: ['Brocoli → épinards ou haricots verts', 'Steak → 2 ou 3 saucisses'],
+    conservation: 'Gamelle : 1 jour au frigo, réchauffe la purée avec un peu de lait.',
+  },
+  {
+    id: 'saucisses-puree-epinards', nom: 'Saucisses, purée express et épinards à la crème', cuisine: 'Française', prep: 3, cuisson: 10, garde: 1, gamelle: true,
+    ustensiles: '1 casserole, 1 poêle', ing: [['knacki', 105], ['puree', 45], ['lait', 100], ['beurre', 8], ['epinards', 150], ['creme', 20]],
+    etapes: [
+      "Mets les épinards surgelés dans la poêle à feu moyen avec un fond d'eau et laisse-les décongeler 6 à 7 minutes en remuant.",
+      "Quand ils sont chauds et qu'il ne reste presque plus d'eau, ajoute la crème, sale, poivre et mélange 1 minute.",
+      "Pendant ce temps, fais chauffer le lait avec 10 cl d'eau et une pincée de sel dans la casserole, sans faire bouillir.",
+      "Hors du feu, verse les flocons de purée, attends 30 secondes et mélange avec le beurre.",
+      "Réchauffe les saucisses 3 minutes dans l'eau frémissante (ou 1 minute au micro-ondes, piquées avec une fourchette).",
+    ],
+    subs: ['Saucisses de Strasbourg → saucisses de Toulouse (12 minutes à la poêle)', 'Épinards → brocoli'],
+    conservation: 'Gamelle : 1 jour au frigo.',
+  },
+  {
+    id: 'pates-pesto-epinards-lardons', nom: 'Pâtes au pesto, épinards et lardons', cuisine: 'Italienne', prep: 3, cuisson: 12, garde: 2, gamelle: true,
+    ustensiles: '1 casserole, 1 poêle', ing: [['pates', 90], ['epinards', 120], ['lardons', 50], ['pesto', 25], ['parmesan', 10]],
+    etapes: [
+      "Fais bouillir une grande casserole d'eau salée et cuis les pâtes le temps indiqué sur le paquet.",
+      "Pendant ce temps, fais dorer les lardons 3 minutes dans la poêle, sans matière grasse.",
+      "Ajoute les épinards surgelés avec un fond d'eau et laisse-les cuire 6 à 7 minutes en remuant, jusqu'à ce qu'il ne reste presque plus d'eau.",
+      "Égoutte les pâtes en gardant 2 cuillères à soupe d'eau de cuisson.",
+      "Mélange les pâtes avec les épinards, les lardons, le pesto et l'eau de cuisson gardée. Parsème de parmesan.",
+    ],
+    subs: ['Lardons → jambon en dés', 'Épinards → brocoli'],
+    conservation: '2 jours au frigo, bon froid ou réchauffé.',
+  },
+  {
+    id: 'boeuf-brocoli-soja', nom: 'Bœuf sauté au brocoli, sauce soja et riz', cuisine: 'Asiatique', prep: 5, cuisson: 12, garde: 2, gamelle: true,
+    ustensiles: '1 casserole, 1 poêle', ing: [['boeuf', 120], ['riz', 70], ['brocoli', 150], ['soja', 15], ['miel', 5], ['ail', 3], ['huile', 5]],
+    etapes: [
+      "Mets le riz à cuire dans une casserole d'eau bouillante salée (environ 11 minutes).",
+      "Mélange dans un bol la sauce soja, le miel, l'ail écrasé (ou une pincée d'ail en poudre) et 2 cuillères à soupe d'eau.",
+      "Fais cuire le brocoli surgelé 4 minutes dans l'eau du riz ou au micro-ondes, égoutte.",
+      "Dans la poêle bien chaude avec l'huile, émiette le steak haché (ou coupe-le en lamelles) et fais-le dorer 3 à 4 minutes.",
+      "Ajoute le brocoli et la sauce, mélange 1 à 2 minutes jusqu'à ce que ça nappe bien.",
+      "Sers sur le riz égoutté.",
+    ],
+    subs: ['Bœuf → poulet ou dinde', 'Riz → nouilles'],
+    conservation: '2 jours au frigo, se réchauffe très bien.',
+  },
+  {
+    id: 'oeufs-brouilles-epinards', nom: 'Œufs brouillés, épinards et toasts', cuisine: 'Française', prep: 3, cuisson: 8, garde: 1, gamelle: false,
+    ustensiles: '1 poêle, grille-pain', ing: [['oeuf', 150], ['epinards', 120], ['painmie', 50], ['beurre', 5], ['lait', 20]],
+    etapes: [
+      "Fais cuire les épinards surgelés dans la poêle avec un fond d'eau 6 à 7 minutes, jusqu'à ce qu'il ne reste presque plus d'eau. Sale, poivre et mets-les dans l'assiette.",
+      "Bats les œufs dans un bol avec le lait, du sel et du poivre.",
+      "Dans la même poêle à feu doux, fais fondre le beurre et verse les œufs.",
+      "Remue sans arrêt avec une spatule 2 à 3 minutes : retire du feu quand ils sont encore un peu crémeux.",
+      "Fais griller le pain de mie et sers tout ensemble.",
+    ],
+    subs: ['Épinards → brocoli', 'Pain de mie → baguette'],
+    conservation: 'À manger tout de suite.',
+  },
 ];
 
 export const RECETTE = Object.fromEntries(RECETTES.map((r) => [r.id, r]));

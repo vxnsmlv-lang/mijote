@@ -34,6 +34,8 @@ export const INGREDIENTS = [
   { id: 'couscous', nom: 'Semoule (couscous)', rayon: 'feculents', lieu: 'placard', n: [376, 12.8, 0.6, 77.4, 5.0], fdc: 169699, pack: { q: 1000, label: 'paquet de 1 kg' }, verre: 0.7, mots: ['semoule', 'couscous'] },
   { id: 'quinoa', nom: 'Quinoa', rayon: 'feculents', lieu: 'placard', n: [368, 14.1, 6.1, 64.2, 7.0], fdc: 168874, pack: { q: 500, label: 'paquet de 500 g' }, verre: 0.75, mots: ['quinoa'] },
   { id: 'pdt', nom: 'Pommes de terre', rayon: 'fl', lieu: 'placard', n: [77, 2.1, 0.1, 17.5, 2.1], fdc: 170026, pack: { q: 2500, label: 'filet de 2,5 kg' }, piece: { g: 150, nom: 'pomme de terre moyenne', pl: 'pommes de terre moyennes' }, mots: ['pomme de terre', 'pommes de terre', 'patate'] },
+  // Valeurs approximatives (flocons de purée nature, ordre de grandeur des étiquettes) : pas d'identifiant FDC vérifié.
+  { id: 'puree', nom: 'Purée en flocons (sachets)', rayon: 'feculents', lieu: 'placard', n: [350, 8.0, 0.5, 78.0, 6.5], fdc: null, pack: { q: 500, label: 'boîte de 4 sachets' }, piece: { g: 125, nom: 'sachet', pl: 'sachets' }, fraction: true, verre: 0.2, mots: ['puree', 'flocons de puree', 'puree de pomme de terre', 'puree de pommes de terre', 'mousline'] },
   { id: 'lentilles', nom: 'Lentilles corail', rayon: 'feculents', lieu: 'placard', n: [358, 23.9, 2.2, 63.1, 10.8], fdc: 174284, pack: { q: 500, label: 'paquet de 500 g' }, verre: 0.8, mots: ['lentille'] },
   { id: 'pain', nom: 'Baguette', rayon: 'feculents', lieu: 'placard', n: [272, 10.8, 2.4, 51.9, 2.2], fdc: 172675, pack: { q: 250, label: 'baguette' }, piece: { g: 30, nom: 'morceau de baguette (un doigt de long ≈ 6 cm)', pl: 'morceaux de baguette (≈ 6 cm chacun)' }, ouvert: 2, mots: ['baguette', 'pain'] },
   { id: 'painmie', nom: 'Pain de mie', rayon: 'feculents', lieu: 'placard', n: [266, 8.9, 3.3, 49.4, 2.7], fdc: 174924, pack: { q: 500, label: 'paquet de 500 g' }, piece: { g: 25, nom: 'tranche', pl: 'tranches' }, ouvert: 7, mots: ['pain de mie', 'mie'] },
@@ -61,7 +63,7 @@ export const INGREDIENTS = [
 
   // Conserves
   { id: 'compote', nom: 'Compotes', rayon: 'conserves', lieu: 'placard', n: [42, 0.2, 0.1, 11.3, 1.1], fdc: 171695, pack: { q: 360, label: 'lot de 4 gourdes' }, piece: { g: 90, nom: 'gourde', pl: 'gourdes' }, mots: ['compote', 'pomme'] },
-  { id: 'soupe', nom: 'Soupe toute prête (pot ou brique)', rayon: 'conserves', lieu: 'frigo', n: [39, 1.1, 0.4, 7.9, 1.1], fdc: 171559, pack: { q: 1000, label: 'brique de 1 L ou 2 pots' }, piece: { g: 500, nom: 'pot de 50 cl', pl: 'pots de 50 cl' }, dlc: 10, ouvert: 3, mots: ['soupe', 'veloute', 'potage', 'gaspacho'] },
+  { id: 'soupe', nom: 'Soupe toute prête (pot ou brique)', rayon: 'conserves', lieu: 'frigo', n: [39, 1.1, 0.4, 7.9, 1.1], fdc: 171559, pack: { q: 1000, label: 'brique de 1 L ou 2 pots' }, piece: { g: 500, nom: 'pot de 50 cl', pl: 'pots de 50 cl' }, dlc: 10, ouvert: 3, mots: ['soupe', 'veloute', 'veloute de', 'soupe de', 'potage', 'gaspacho'] },
   { id: 'nuggets', nom: 'Nuggets de poulet surgelés', rayon: 'surgeles', lieu: 'congelo', n: [261, 14.4, 15.4, 16.2, 0.7], fdc: 172112, pack: { q: 400, label: 'sachet de 400 g' }, piece: { g: 20, nom: 'nugget', pl: 'nuggets' }, fraction: true, mots: ['nugget'] },
   { id: 'tomconc', nom: 'Tomates concassées', rayon: 'conserves', lieu: 'placard', n: [16, 0.8, 0.3, 3.5, 1.9], fdc: 170051, pack: { q: 400, label: 'boîte de 400 g' }, fraction: true, ouvert: 3, mots: ['concassee', 'tomates pelees', 'tomate concassee', 'pulpe'] },
   { id: 'passata', nom: 'Coulis de tomate', rayon: 'conserves', lieu: 'placard', n: [24, 1.2, 0.3, 5.3, 1.5], fdc: 170054, pack: { q: 500, label: 'brique de 500 g' }, verre: 1.0, ouvert: 4, mots: ['coulis', 'passata', 'sauce tomate'] },
@@ -85,6 +87,8 @@ export const INGREDIENTS = [
   { id: 'oeuf', nom: 'Œufs', rayon: 'cremerie', lieu: 'frigo', n: [143, 12.6, 9.5, 0.7, 0], fdc: 171287, pack: { q: 330, label: 'boîte de 6' }, piece: { g: 55, nom: 'œuf', pl: 'œufs' }, dlc: 21, mots: ['oeuf'] },
   { id: 'creme', nom: 'Crème liquide légère', rayon: 'cremerie', lieu: 'frigo', n: [195, 3.0, 19.1, 3.7, 0], fdc: 170857, pack: { q: 200, label: 'brique de 20 cl' }, verre: 1.0, cs: 15, dlc: 30, ouvert: 4, mots: ['creme'] },
   { id: 'lait', nom: 'Lait demi-écrémé', rayon: 'cremerie', lieu: 'placard', n: [50, 3.3, 2.0, 4.8, 0], fdc: 171267, pack: { q: 1000, label: 'bouteille de 1 L' }, verre: 1.0, ouvert: 4, mots: ['lait'] },
+  // Valeurs approximatives d'étiquette (boisson à l'avoine) : pas d'identifiant FDC vérifié.
+  { id: 'laitveg', nom: "Lait végétal (avoine, soja…)", rayon: 'cremerie', lieu: 'placard', n: [45, 0.5, 1.5, 7.0, 0.8], fdc: null, pack: { q: 1000, label: 'brique de 1 L' }, verre: 1.0, ouvert: 5, mots: ["lait d'avoine", 'lait d’avoine', 'lait davoine', 'boisson avoine', 'lait vegetal', 'lait de soja', "lait d'amande", 'lait d’amande'] },
   { id: 'emmental', nom: 'Emmental râpé', rayon: 'cremerie', lieu: 'frigo', n: [393, 27.0, 31.0, 1.4, 0], fdc: 171251, pack: { q: 200, label: 'sachet de 200 g' }, poignee: 20, dlc: 30, ouvert: 7, mots: ['emmental', 'rape', 'gruyere', 'fromage rape'] },
   { id: 'mozza', nom: 'Mozzarella', rayon: 'cremerie', lieu: 'frigo', n: [299, 22.2, 22.1, 2.4, 0], fdc: 170845, pack: { q: 125, label: 'boule de 125 g' }, piece: { g: 125, nom: 'boule', pl: 'boules' }, dlc: 14, ouvert: 2, mots: ['mozzarella'] },
   { id: 'parmesan', nom: 'Parmesan râpé', rayon: 'cremerie', lieu: 'frigo', n: [420, 28.4, 27.8, 13.9, 0], fdc: 171247, pack: { q: 70, label: 'sachet de 70 g' }, cs: 5, dlc: 30, ouvert: 14, mots: ['parmesan', 'parmigiano', 'grana'] },
@@ -138,5 +142,5 @@ export const SUBS = {
   pain: ['painmie'], painmie: ['pain'],
   champignon: ['courgette'], courgette: ['champignon', 'poivron'], poivron: ['courgette'],
   lardons: ['chorizo'], jambon: ['dinde'],
-  saucisse: ['knacki'], knacki: ['saucisse'], ail: ['ailpoudre'],
+  saucisse: ['knacki'], knacki: ['saucisse'], ail: ['ailpoudre'], lait: ['laitveg'], laitveg: ['lait'],
 };

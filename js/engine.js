@@ -73,7 +73,8 @@ export function facteur(state, r) {
 // Ingrédients d'une recette pour n portions, ajustés.
 export function besoinsRecette(state, r, portions = 1) {
   const f = facteur(state, r);
-  return r.ing.map(([id, g]) => ({ id, g: ING[id]?.base ? g * portions : g * f * portions }));
+  const np = state.naimePas || [];
+  return r.ing.filter(([id]) => !(np.includes(id) && (ING[id]?.base || OPTIONNELS.has(id)))).map(([id, g]) => ({ id, g: ING[id]?.base ? g * portions : g * f * portions }));
 }
 
 // ---------- Affichage des quantités (mesures ménagères approximatives) ----------
@@ -171,8 +172,10 @@ export function retirerStock(state, id, g) {
 // ---------- Faisabilité d'une recette avec un stock (avec remplacements) ----------
 // Familles d'aliments : servent aux remplacements quand la recette exacte n'est pas possible.
 const FAMILLES = {
-  legume: ['brocoli', 'haricots', 'epinards', 'melange', 'petitspois', 'choufleur', 'poivron', 'champignon', 'courgette', 'poireau', 'carotte'],
-  viande: ['poulet', 'dinde', 'boeuf', 'lardons', 'jambon', 'chorizo', 'saucisse', 'knacki'],
+  legume: ['brocoli', 'haricots', 'epinards', 'melange', 'petitspois', 'choufleur', 'poivron', 'champignon', 'courgette', 'poireau'],
+  viande: ['poulet', 'dinde', 'boeuf'],
+  fume: ['lardons', 'chorizo'],
+  saucisses: ['saucisse', 'knacki'],
   fromage: ['emmental', 'mozza', 'parmesan', 'feta'],
   pates: ['pates', 'nouilles'],
   grains: ['riz', 'couscous', 'quinoa'],
@@ -181,8 +184,11 @@ const FAMILLE = Object.fromEntries(Object.entries(FAMILLES).flatMap(([f, ids]) =
 // Ingrédients dont on peut se passer : la recette reste faisable sans eux.
 const OPTIONNELS = new Set(['oignon', 'ail', 'citron', 'emmental', 'mozza', 'parmesan', 'feta', 'champignon', 'mais', 'tomate', 'herbes', 'pain']);
 export const estOptionnel = (id) => OPTIONNELS.has(id);
+// Recette écartée si elle repose sur un aliment que tu n'aimes pas et qu'on ne peut pas remplacer.
+export const exclue = (state, r) => (state.naimePas || []).some((n) => r.ing.some(([id]) => id === n) && !ING[n]?.base && !OPTIONNELS.has(n) && !FAMILLE[n] && !(SUBS[n] || []).length);
 export function analyse(state, r, portions, simStock) {
-  const q = (id) => (ING[id]?.base ? ((simStock[id] ?? quantite(state, id)) ? Infinity : 0) : (simStock[id] ?? quantite(state, id)));
+  const np = state.naimePas || [];
+  const q = (id) => np.includes(id) ? 0 : (ING[id]?.base ? ((simStock[id] ?? quantite(state, id)) ? Infinity : 0) : (simStock[id] ?? quantite(state, id)));
   const manque = []; const remplace = []; const sans = []; let couvert = 0; let total = 0;
   for (const { id, g } of besoinsRecette(state, r, portions)) {
     const i = ING[id]; if (!i || id === 'sel') continue;
@@ -232,6 +238,13 @@ export function planifier(state, { refaire = false } = {}) {
   const fin = addDays(t, HORIZON + 6);
   // nettoie le planning futur non verrouillé si on refait tout
   if (refaire) for (const [d, c] of slotsEntre(state, t, fin)) { const s = getSlot(state, d, c); if (s && !s.verrou && s.statut === 'prevu' && aVenir(d, c)) setSlot(state, d, c, null); }
+  // retire les créneaux qui n'existent plus (calendrier changé : école, vacances…)
+  for (const [d, cr] of Object.entries(state.plan)) {
+    if (d < t) continue;
+    const ok = creneaux(state, d);
+    for (const [c, s] of Object.entries(cr)) if (!ok.includes(c) && s?.statut === 'prevu') delete cr[c];
+    if (!Object.keys(cr).length) delete state.plan[d];
+  }
   // retire les restes orphelins
   for (const [d, c] of slotsEntre(state, t, fin)) { const s = getSlot(state, d, c); if (s?.role === 'restes') { const [sd, sc] = s.src.split('|'); const src = getSlot(state, sd, sc); if (!src || src.r !== s.r || src.statut === 'pas-mange') setSlot(state, d, c, null); } }
 
@@ -259,7 +272,8 @@ export function planifier(state, { refaire = false } = {}) {
             setSlot(state, d, c, null); aPlanifier.push([d, c]); continue;
           }
           if (avantCourses && !a.ok && !premierManque) { premierManque = d; if (!dateManuelle) dateCourses = d; }
-          consommer(state, r, s.portions, sim, a.remplace);
+          // après les courses, le stock sera renouvelé : seuls les repas d'avant réservent le stock actuel
+          if (avantCourses) consommer(state, r, s.portions, sim, a.remplace);
         }
       }
       recents.push(s.r);
@@ -286,7 +300,7 @@ export function planifier(state, { refaire = false } = {}) {
     }
     let best = null;
     for (const r of toutes) {
-      if (state.naimePas.some((n) => r.ing.some(([id]) => id === n))) continue;
+      if (exclue(state, r)) continue;
       if (rapide && r.prep + r.cuisson > 25) continue;
       // par défaut : un plat cuisiné pour 2 repas (le 2e en restes ou en gamelle), si le plat se garde
       let portions = suivants.length && r.garde >= 2 && (state.reglages.maxRepetition || 3) >= 2 ? 2 : 1;
@@ -341,7 +355,8 @@ export function calculerListe(state) {
     if (d < date) { const a = analyse(state, r, s.portions, sim); consommer(state, r, s.portions, sim, a.remplace); continue; }
     const a = analyse(state, r, s.portions, sim);
     for (const { id, g } of besoinsRecette(state, r, s.portions)) {
-      const rp = a.remplace.find((x) => x.de === id); const k = rp ? rp.par : id;
+      const rp = a.remplace.find((x) => x.de === id); let k = rp ? rp.par : id;
+      if ((state.naimePas || []).includes(k) && FAMILLE[k]) k = FAMILLES[FAMILLE[k]].find((x) => !state.naimePas.includes(x)) || k;
       besoin[k] = (besoin[k] || 0) + g;
     }
   }

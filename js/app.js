@@ -471,7 +471,7 @@ const actions = {
   },
   'pas-envie': (el) => {
     const { d, c } = el.dataset;
-    const alt = E.toutesRecettes(S).map((r) => ({ r, a: E.analyse(S, r, 1, {}) })).filter((x) => x.a.ok && x.r.id !== E.getSlot(S, d, c)?.r && !S.naimePas.some((n) => x.r.ing.some(([id]) => id === n)))
+    const alt = E.toutesRecettes(S).map((r) => ({ r, a: E.analyse(S, r, 1, {}) })).filter((x) => x.a.ok && x.r.id !== E.getSlot(S, d, c)?.r && !E.exclue(S, x.r))
       .sort((x, y) => (y.a.couverture - x.a.couverture) || (tempsTotal(x.r) - tempsTotal(y.r))).slice(0, 3);
     feuille(`<h2 class="titre-serif">Faisable tout de suite</h2><p class="discret">Avec ce que tu as en stock.</p>
       ${alt.length ? `<div class="liste-recettes">${alt.map(({ r }) => `<article class="carte-recette" data-a="remplacer-plat" data-d="${d}" data-c="${c}" data-r="${r.id}">${vignette(r)}<div><h3>${esc(r.nom)}</h3><p class="meta">${ic('horloge')} ${tempsTotal(r)} min</p></div></article>`).join('')}</div>`
@@ -988,8 +988,29 @@ function configDepuisLien() {
   history.replaceState(null, '', location.pathname);
 }
 
+// Produits saisis en nom libre que Mijote sait maintenant reconnaître : on les range dans le stock utilisé par les menus.
+function reconnaitreAutres() {
+  const faits = [];
+  for (const x of [...S.autres]) {
+    const i = correspondance(x.nom); if (!i) continue;
+    if (i.base) { (S.stock[i.id] ||= {}).a = true; }
+    else {
+      const nb = parseFloat(String(x.nb || '').replace(',', '.'));
+      const q = nb && i.piece ? nb * i.piece.g : ({ plein: 1, entame: 0.5, presque: 0.15 }[x.niveau] || 0) * i.pack.q;
+      if (q <= 0) continue;
+      const st = S.stock[i.id] ||= {}; st.q = (st.q || 0) + q;
+      if (x.lieu && x.lieu !== 'condiments' && x.lieu !== i.lieu) st.lieu = x.lieu;
+      if (x.dlc) st.dlc = x.dlc;
+    }
+    for (const pr of Object.values(S.produits)) if (pr.autre === x.id) { delete pr.autre; pr.id = i.id; }
+    S.autres = S.autres.filter((a) => a !== x); faits.push(x.nom);
+  }
+  if (faits.length) { E.planifier(S, { refaire: true }); sauver(S); setTimeout(() => toast(`Mijote reconnaît maintenant : ${faits.join(', ')}. Ils sont utilisés dans tes menus.`), 400); }
+}
+
 // ---------------------------------------------------------------- démarrage
 configDepuisLien();
+reconnaitreAutres();
 persister();
 E.planifier(S); sauver(S);
 rendre();
