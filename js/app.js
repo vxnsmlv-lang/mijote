@@ -306,7 +306,7 @@ function vueStock() {
   h += `<div class="liste-stock">${items.map((i) => { const niv = E.niveau(S, i.id); const j = E.joursRestants(S, i.id);
     return `<div class="ligne-stock" data-a="edit-stock" data-id="${i.id}"><div><b>${esc(i.nom)}</b>${S.stock[i.id].ouvert ? '<small> · ouvert</small>' : ''}${j !== null && j <= 6 ? `<small> · ${j < 0 ? 'date dépassée' : `encore ${j} j`}</small>` : ''}</div>
       <span class="niveau n-${niv}">${esc(E.libelleStock(S, i.id))}</span></div>`; }).join('')}
-    ${autres.map((x) => `<div class="ligne-stock" data-a="edit-autre" data-id="${x.id}"><div><b>${esc(x.nom)}</b><small> · hors recettes</small></div><span class="niveau n-${x.niveau}">${E.NIVEAUX[x.niveau]}</span></div>`).join('')}</div>`;
+    ${autres.map((x) => { const j = x.dlc ? E.diffDays(E.today(), x.dlc) : null; return `<div class="ligne-stock" data-a="edit-autre" data-id="${x.id}"><div><b>${esc(x.nom)}</b>${j !== null && j <= 6 ? `<small> · ${j < 0 ? 'date dépassée' : `encore ${j} j`}</small>` : ''}</div><span class="niveau n-${x.niveau}">${esc(libelleAutre(x))}</span></div>`; }).join('')}</div>`;
   return h;
 }
 
@@ -614,12 +614,7 @@ const actions = {
     sauver(S);
     el.parentElement.querySelectorAll('.puce').forEach((p) => p.classList.toggle('actif', p === el));
   },
-  'edit-autre': (el) => {
-    const x = S.autres.find((a) => a.id === el.dataset.id);
-    feuille(`<h2 class="titre-serif">${esc(x.nom)}</h2><p class="discret">Produit hors recettes (suivi simple).</p>
-      <div class="puces">${['plein', 'entame', 'presque', 'epuise'].map((v) => `<button class="puce choix ${x.niveau === v ? 'actif' : ''}" data-a="niveau-autre" data-id="${x.id}" data-v="${v}">${E.NIVEAUX[v]}</button>`).join('')}</div>
-      <button class="lien danger" data-a="suppr-autre" data-id="${x.id}">Retirer de ma cuisine</button>`);
-  },
+  'edit-autre': (el) => ouvrirProduitLibre({ id: el.dataset.id }),
   'niveau-autre': (el) => { const x = S.autres.find((a) => a.id === el.dataset.id); x.niveau = el.dataset.v; fermerFeuille(); maj({ replan: false }); },
   'suppr-autre': (el) => { S.autres = S.autres.filter((a) => a.id !== el.dataset.id); fermerFeuille(); maj({ replan: false }); },
   scanner: () => ouvrirScan(),
@@ -752,16 +747,49 @@ function ouvrirEditionStock(id, ajout = false) {
     <label class="formulaire">Rangé dans<select data-i="lieu-stock" data-id="${id}">${Object.entries(LIEUX).map(([k, l]) => `<option value="${k}" ${(s.lieu || i.lieu) === k ? 'selected' : ''}>${l}</option>`).join('')}</select></label>`);
 }
 function ouvrirAjoutStock() {
-  feuille(`<h2 class="titre-serif">Ajouter un aliment</h2>
-    <input type="search" placeholder="Chercher…" data-i="cherche-ing" autofocus>
-    <div class="choix-liste" id="res-ing">${listeAjout('')}</div>
-    <div class="formulaire ligne"><input type="text" placeholder="Autre produit (hors recettes)" data-i="autre-nom"><button class="btn petit" data-a="ajout-autre">Ajouter</button></div>`, { classe: 'haute' });
+  feuille(`<h2 class="titre-serif">Ajouter un produit</h2>
+    <input type="search" placeholder="Tape le nom : sauce barbecue, soupe…" data-i="cherche-ing" autofocus>
+    <div class="choix-liste" id="res-ing">${listeAjout('')}</div>`, { classe: 'haute' });
 }
+const normTxt = (s) => (s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim();
 function listeAjout(q) {
-  const norm = (s) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
-  return INGREDIENTS.filter((i) => !i.base && (!q || norm(i.nom).includes(norm(q)))).map((i) => `<button class="choix-ligne" data-a="choix-ajout" data-id="${i.id}">${esc(i.nom)}<small>${esc(RAYONS[i.rayon])}${E.quantite(S, i.id) > 0 ? ' · déjà : ' + esc(E.libelleStock(S, i.id)) : ''}</small></button>`).join('');
+  const n = normTxt(q);
+  const cat = INGREDIENTS.filter((i) => !i.base && (!n || normTxt(i.nom).includes(n) || (i.mots || []).some((w) => n.includes(w) || w.includes(n))));
+  const libre = `<button class="choix-ligne mis-en-avant" data-a="produit-libre" data-nom="${esc(q.trim())}"><span>${ic('plus')} ${q.trim() ? `Ajouter « ${esc(q.trim())} »` : 'Ajouter un autre produit (nom libre)'}</span><small>Frigo, congélo ou placard, avec la quantité que tu veux</small></button>`;
+  const deja = S.autres.filter((x) => n && normTxt(x.nom).includes(n)).map((x) => `<button class="choix-ligne" data-a="edit-autre" data-id="${x.id}">${esc(x.nom)}<small>déjà dans ta cuisine · ${esc(libelleAutre(x))}</small></button>`).join('');
+  return libre + deja + (cat.length ? `<p class="sur-titre petit-titre">Aliments utilisés dans les recettes</p>` : '') + cat.map((i) => `<button class="choix-ligne" data-a="choix-ajout" data-id="${i.id}">${esc(i.nom)}<small>${esc(RAYONS[i.rayon])}${E.quantite(S, i.id) > 0 ? ' · déjà : ' + esc(E.libelleStock(S, i.id)) : ''}</small></button>`).join('');
 }
-actions['ajout-autre'] = () => { const v = $('[data-i="autre-nom"]').value.trim(); if (!v) return; S.autres.push({ id: 'a' + Date.now(), nom: v, lieu: ui.lieu === 'condiments' ? 'placard' : ui.lieu, niveau: 'plein' }); fermerFeuille(); maj({ replan: false }); };
+const libelleAutre = (x) => (x.nb ? `${x.nb} · ` : '') + E.NIVEAUX[x.niveau];
+// Fiche d'un produit libre (nouveau ou existant)
+function ouvrirProduitLibre({ id = null, nom = '', lieu = null, code = null, retourInv = null } = {}) {
+  const x = id ? S.autres.find((a) => a.id === id) : null;
+  ui.libre = { id, code, retourInv, lieu: x?.lieu || lieu || (ui.lieu === 'condiments' ? 'placard' : ui.lieu) || 'frigo', niveau: x?.niveau || 'plein' };
+  const lieux = [['frigo', 'Frigo'], ['congelo', 'Congélo'], ['placard', 'Placard']];
+  feuille(`<h2 class="titre-serif">${x ? 'Modifier le produit' : 'Nouveau produit'}</h2>
+    <label class="formulaire">Nom<input type="text" data-i="libre-nom" value="${esc(x?.nom || nom)}" placeholder="ex. sauce barbecue"></label>
+    <p class="etiquette">Rangé dans</p>
+    <div class="puces">${lieux.map(([k, l]) => `<button class="puce choix ${ui.libre.lieu === k ? 'actif' : ''}" data-a="libre-lieu" data-v="${k}">${l}</button>`).join('')}</div>
+    <p class="etiquette">Il en reste</p>
+    <div class="puces">${['plein', 'entame', 'presque'].map((v) => `<button class="puce choix ${ui.libre.niveau === v ? 'actif' : ''}" data-a="libre-niveau" data-v="${v}">${E.NIVEAUX[v]}</button>`).join('')}</div>
+    <label class="formulaire">Combien (facultatif)<input type="text" data-i="libre-nb" value="${esc(x?.nb || '')}" placeholder="ex. 2 pots, 1 bouteille"></label>
+    <label class="formulaire">Date limite (facultatif)<input type="date" data-i="libre-dlc" value="${x?.dlc || ''}"></label>
+    <button class="btn plein large" data-a="libre-ok">${x ? 'Enregistrer' : 'Ajouter à ma cuisine'}</button>
+    ${x ? `<button class="lien danger" data-a="suppr-autre" data-id="${x.id}">Je n'en ai plus</button>` : ''}`, { classe: 'haute' });
+}
+actions['produit-libre'] = (el) => ouvrirProduitLibre({ nom: el.dataset.nom || '', lieu: el.dataset.lieu || null, retourInv: el.dataset.inv != null ? Number(el.dataset.inv) : null });
+actions['libre-lieu'] = (el) => { ui.libre.lieu = el.dataset.v; el.parentElement.querySelectorAll('.puce').forEach((p) => p.classList.toggle('actif', p === el)); };
+actions['libre-niveau'] = (el) => { ui.libre.niveau = el.dataset.v; el.parentElement.querySelectorAll('.puce').forEach((p) => p.classList.toggle('actif', p === el)); };
+actions['libre-ok'] = () => {
+  let nom = $('[data-i="libre-nom"]').value.trim(); nom = nom.charAt(0).toUpperCase() + nom.slice(1); if (!nom) { toast('Donne un nom au produit.'); return; }
+  const L = ui.libre; const avant = snap();
+  const val = { nom, lieu: L.lieu, niveau: L.niveau, nb: $('[data-i="libre-nb"]').value.trim() || undefined, dlc: $('[data-i="libre-dlc"]').value || undefined };
+  let x = L.id ? S.autres.find((a) => a.id === L.id) : null;
+  if (x) Object.assign(x, val); else { x = { id: 'a' + Date.now() + Math.random().toString(36).slice(2, 5), ...val }; S.autres.push(x); }
+  if (L.code) S.produits[L.code] = { nom, autre: x.id };
+  ui.lieu = L.lieu;
+  if (L.retourInv != null) { sauver(S); ouvrirInventaire(L.retourInv); toast(`${nom} ajouté.`); return; }
+  fermerFeuille(); maj({ replan: false, snapshot: avant }); toast(L.id ? 'Produit modifié.' : `${nom} ajouté à ta cuisine.`, true);
+};
 const ORDRE_INV = ['frigo', 'congelo', 'placard', 'condiments'];
 function ouvrirInventaire(n) {
   const lieu = ORDRE_INV[n];
@@ -779,9 +807,12 @@ function ouvrirInventaire(n) {
   };
   feuille(`<p class="sur-titre">Étape ${n + 1} sur 4</p><h2 class="titre-serif">${lieu === 'condiments' ? 'Condiments et épices' : LIEUX[lieu]}</h2>
     <p class="discret">${lieu === 'condiments' ? "Tu en as chez toi ?" : "Pour chaque aliment, indique ce qu'il te reste. Les pièces se comptent."}</p>
-    <div class="inventaire">${items.map(ligne).join('')}</div>
+    ${lieu !== 'condiments' ? `<button class="btn secondaire large" data-a="produit-libre" data-lieu="${lieu}" data-inv="${n}">${ic('plus')} Ajouter un produit qui n'est pas dans la liste</button>` : ''}
+    <div class="inventaire">${lieu !== 'condiments' ? S.autres.filter((x) => x.lieu === lieu).map((x) => `<div class="inv-ligne"><span>${esc(x.nom)}</span><div class="puces"><button class="puce choix actif" data-a="inv-autre" data-id="${x.id}" data-n="${n}">${esc(libelleAutre(x))} · modifier</button></div></div>`).join('') : ''}
+      ${items.map(ligne).join('')}</div>
     <button class="btn plein large" data-a="inv-suivant" data-n="${n + 1}">${n < 3 ? 'Suivant' : 'Terminer'}</button>`, { classe: 'haute' });
 }
+actions['inv-autre'] = (el) => ouvrirProduitLibre({ id: el.dataset.id, retourInv: Number(el.dataset.n) });
 actions['inv-base'] = (el) => { const s = S.stock[el.dataset.id] || (S.stock[el.dataset.id] = {}); s.a = el.dataset.v === '1'; sauver(S); el.parentElement.querySelectorAll('.puce').forEach((p) => p.classList.toggle('actif', p === el)); };
 
 // ---------------------------------------------------------------- nouvelle recette
@@ -833,12 +864,15 @@ async function chercherProduit(code) {
   const norm = (s) => (s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
   const sugg = connu?.id ? [connu.id] : INGREDIENTS.filter((i) => (i.mots || []).some((w) => norm(nom).includes(w))).map((i) => i.id).slice(0, 4);
   scanTrouve = { code, nom: nom || `Produit ${code}`, quantite: p?.quantity || '', n: p?.nutriments || null };
+  const nomPropose = connu?.nom || (p ? scanTrouve.nom : '');
   zone.innerHTML = `<div class="carte produit"><b>${esc(scanTrouve.nom)}</b>${p?.brands ? `<small> · ${esc(p.brands)}</small>` : ''}${p?.quantity ? `<small> · ${esc(p.quantity)}</small>` : ''}
-    ${!p ? `<p class="discret">${connu ? 'Produit déjà connu.' : "Produit introuvable dans Open Food Facts (ou pas de connexion)."}</p>` : ''}</div>
-    <p>C'est quel aliment de ta cuisine ?</p>
-    <div class="choix-liste">${sugg.map((id) => `<button class="choix-ligne" data-a="scan-associer" data-id="${id}">${esc(ING[id].nom)}</button>`).join('')}
-      <select data-i="scan-choix"><option value="">Autre aliment du catalogue…</option>${INGREDIENTS.filter((i) => !i.base).map((i) => `<option value="${i.id}">${esc(i.nom)}</option>`).join('')}</select>
-      <button class="choix-ligne discret" data-a="scan-autre">Aucun : le garder comme produit hors recettes</button></div>`;
+    ${!p ? `<p class="discret">${connu ? 'Produit déjà scanné.' : "Ce produit n'est pas dans la base Open Food Facts. Donne-lui un nom et il sera reconnu la prochaine fois."}</p>` : ''}</div>
+    <div class="choix-liste">
+      ${connu?.autre && S.autres.some((a) => a.id === connu.autre) ? `<button class="choix-ligne mis-en-avant" data-a="edit-autre" data-id="${connu.autre}">Mettre à jour « ${esc(connu.nom)} »<small>Déjà dans ta cuisine</small></button>` : ''}
+      <button class="choix-ligne mis-en-avant" data-a="scan-autre"><span>${ic('plus')} ${nomPropose ? `Ajouter « ${esc(nomPropose)} »` : 'Ajouter ce produit (je le nomme)'}</span><small>Tu choisis où il est rangé et combien il en reste</small></button>
+      ${sugg.length ? `<p class="sur-titre petit-titre">Ou c'est un aliment des recettes ?</p>` : ''}
+      ${sugg.map((id) => `<button class="choix-ligne" data-a="scan-associer" data-id="${id}">${esc(ING[id].nom)}</button>`).join('')}
+      <select data-i="scan-choix"><option value="">${sugg.length ? 'Un autre' : 'C\'est un aliment des recettes'}…</option>${INGREDIENTS.filter((i) => !i.base).map((i) => `<option value="${i.id}">${esc(i.nom)}</option>`).join('')}</select></div>`;
 }
 function quantiteOFF(txt) {
   const m = String(txt || '').replace(',', '.').match(/([\d.]+)\s*(kg|g|l|cl|ml)\b/i); if (!m) return null;
@@ -853,9 +887,7 @@ function associerScan(id) {
     E.ajouterStock(S, id, q);
     fermerFeuille(); maj({ snapshot: avant }); toast(`${ING[id].nom} ajouté à ton stock.`, true);
   } else {
-    S.produits[x.code] = { nom: x.nom };
-    S.autres.push({ id: 'a' + Date.now(), nom: x.nom, lieu: ui.lieu === 'condiments' ? 'placard' : ui.lieu, niveau: 'plein' });
-    fermerFeuille(); maj({ replan: false, snapshot: avant }); toast('Produit ajouté.', true);
+    arreterScan(); ouvrirProduitLibre({ nom: S.produits[x.code]?.nom || (x.nom.startsWith('Produit ') ? '' : x.nom), code: x.code });
   }
 }
 

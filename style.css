@@ -258,3 +258,11 @@ label.btn { cursor: pointer; }
 .toast button { color: var(--rose-clair); font-weight: 700; pointer-events: auto; }
 @keyframes monte { from { transform: translateY(-14px); opacity: 0; } to { transform: none; opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+
+/* ajout de produits libres */
+.choix-ligne.mis-en-avant { background: var(--sauge-clair); color: var(--olive-fonce); font-weight: 600; flex-direction: column; }
+.choix-ligne.mis-en-avant small { font-weight: 400; color: var(--doux); }
+.choix-ligne.mis-en-avant svg { width: 16px; height: 16px; vertical-align: -2px; }
+.sur-titre.petit-titre { margin: 12px 4px 0; }
+.etiquette { margin: 14px 0 6px; font-size: 0.9rem; color: var(--doux); }
+.btn.secondaire.large { width: 100%; margin: 6px 0; }
