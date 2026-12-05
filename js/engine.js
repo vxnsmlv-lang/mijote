@@ -108,8 +108,9 @@ export function mesure(id, g) {
   }
   if (i.fraction && i.pack) {
     const r = g / i.pack.q;
-    if (r >= 0.9 && r <= 1.1) return `1 ${i.pack.label.replace(/ de .*/, '')} entier`;
-    return `${frac(Math.round(r * 4) / 4 || 0.25)} du ${i.pack.label.split(' ')[0]}`;
+    const mot = i.pack.label.split(' ')[0]; const fem = ['boîte', 'brique', 'barquette', 'bouteille', 'tête', 'boule', 'gourde', 'conserve'].includes(mot);
+    if (r >= 0.9 && r <= 1.1) return `1 ${i.pack.label.replace(/ de .*/, '')} ${fem ? 'entière' : 'entier'}`;
+    return `${frac(Math.round(r * 4) / 4 || 0.25)} ${fem ? 'de la' : 'du'} ${mot}`;
   }
   return grammes(g);
 }

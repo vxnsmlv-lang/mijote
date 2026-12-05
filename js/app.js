@@ -274,6 +274,7 @@ function ficheRecette(r, ctx = {}) {
     <ol class="etapes">${r.etapes.map((e) => `<li>${esc(e)}</li>`).join('')}</ol>
     ${r.subs?.length ? `<h3>Remplacements possibles</h3><ul class="simple">${r.subs.map((s) => `<li>${esc(s)}</li>`).join('')}</ul>` : ''}
     ${r.conservation ? `<h3>Conservation</h3><p>${esc(r.conservation)}</p>` : ''}
+    ${r.source ? `<p class="discret">Adaptation inspirée de <a href="${esc(r.source)}" target="_blank" rel="noopener">${esc(new URL(r.source).hostname.replace('www.', ''))}</a> (ta bibliothèque de recettes).</p>` : ''}
     ${S.reglages.nutri ? `<details class="nutri"><summary>Infos nutritionnelles estimées (1 portion)</summary>
       <p>Environ ${Math.round(n.kcal * f)} kcal · protéines ${Math.round(n.prot * f)} g · glucides ${Math.round(n.gluc * f)} g · lipides ${Math.round(n.lip * f)} g · fibres ${Math.round(n.fib * f)} g.</p>
       <p class="discret">Estimation calculée à partir des valeurs de référence USDA FoodData Central (SR Legacy). Les produits que tu achètes peuvent différer.</p></details>` : ''}
