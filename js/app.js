@@ -754,10 +754,12 @@ function ouvrirAjoutStock() {
 const normTxt = (s) => (s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim();
 function listeAjout(q) {
   const n = normTxt(q);
-  const cat = INGREDIENTS.filter((i) => !i.base && (!n || normTxt(i.nom).includes(n) || (i.mots || []).some((w) => n.includes(w) || w.includes(n))));
+  const cat = INGREDIENTS.filter((i) => !i.base && (!n || normTxt(i.nom).includes(n) || (i.mots || []).some((w) => n.includes(w) || (n.length >= 3 && w.includes(n)))));
   const libre = `<button class="choix-ligne mis-en-avant" data-a="produit-libre" data-nom="${esc(q.trim())}"><span>${ic('plus')} ${q.trim() ? `Ajouter « ${esc(q.trim())} »` : 'Ajouter un autre produit (nom libre)'}</span><small>Frigo, congélo ou placard, avec la quantité que tu veux</small></button>`;
   const deja = S.autres.filter((x) => n && normTxt(x.nom).includes(n)).map((x) => `<button class="choix-ligne" data-a="edit-autre" data-id="${x.id}">${esc(x.nom)}<small>déjà dans ta cuisine · ${esc(libelleAutre(x))}</small></button>`).join('');
-  return libre + deja + (cat.length ? `<p class="sur-titre petit-titre">Aliments utilisés dans les recettes</p>` : '') + cat.map((i) => `<button class="choix-ligne" data-a="choix-ajout" data-id="${i.id}">${esc(i.nom)}<small>${esc(RAYONS[i.rayon])}${E.quantite(S, i.id) > 0 ? ' · déjà : ' + esc(E.libelleStock(S, i.id)) : ''}</small></button>`).join('');
+  const catHtml = cat.map((i) => `<button class="choix-ligne" data-a="choix-ajout" data-id="${i.id}">${esc(i.nom)}<small>${esc(RAYONS[i.rayon])}${E.quantite(S, i.id) > 0 ? ' · déjà : ' + esc(E.libelleStock(S, i.id)) : ''}</small></button>`).join('');
+  if (n && cat.length) return `<p class="sur-titre petit-titre">Reconnu par Mijote (utilisé dans les menus)</p>` + catHtml + deja + `<p class="sur-titre petit-titre">Ce n'est pas ça ?</p>` + libre;
+  return libre + deja + (cat.length ? `<p class="sur-titre petit-titre">Aliments utilisés dans les menus</p>` : '') + catHtml;
 }
 const libelleAutre = (x) => (x.nb ? `${x.nb} · ` : '') + E.NIVEAUX[x.niveau];
 // Fiche d'un produit libre (nouveau ou existant)
@@ -773,9 +775,21 @@ function ouvrirProduitLibre({ id = null, nom = '', lieu = null, code = null, ret
     <div class="puces">${['plein', 'entame', 'presque'].map((v) => `<button class="puce choix ${ui.libre.niveau === v ? 'actif' : ''}" data-a="libre-niveau" data-v="${v}">${E.NIVEAUX[v]}</button>`).join('')}</div>
     <label class="formulaire">Combien (facultatif)<input type="text" data-i="libre-nb" value="${esc(x?.nb || '')}" placeholder="ex. 2 pots, 1 bouteille"></label>
     <label class="formulaire">Date limite (facultatif)<input type="date" data-i="libre-dlc" value="${x?.dlc || ''}"></label>
+    ${x ? (() => { const m = correspondance(x.nom); return m ? `<button class="choix-ligne mis-en-avant" data-a="convertir-autre" data-id="${x.id}" data-ing="${m.id}"><span>C'est « ${esc(m.nom)} » ?</span><small>Mijote connaît cet aliment : touche ici pour qu'il soit utilisé dans tes menus</small></button>` : ''; })() : ''}
     <button class="btn plein large" data-a="libre-ok">${x ? 'Enregistrer' : 'Ajouter à ma cuisine'}</button>
     ${x ? `<button class="lien danger" data-a="suppr-autre" data-id="${x.id}">Je n'en ai plus</button>` : ''}`, { classe: 'haute' });
 }
+function correspondance(nom) {
+  const n = normTxt(nom); if (!n) return null;
+  return INGREDIENTS.find((i) => normTxt(i.nom) === n) || INGREDIENTS.find((i) => (i.mots || []).some((w) => n.includes(w))) || null;
+}
+actions['convertir-autre'] = (el) => {
+  const x = S.autres.find((a) => a.id === el.dataset.id); const i = ING[el.dataset.ing]; if (!x || !i) return;
+  S.autres = S.autres.filter((a) => a !== x);
+  for (const p of Object.values(S.produits)) if (p.autre === x.id) { delete p.autre; p.id = i.id; }
+  if (i.base) { (S.stock[i.id] ||= {}).a = true; fermerFeuille(); maj(); toast(`${i.nom} : c'est noté, Mijote l'utilisera.`); return; }
+  sauver(S); ouvrirEditionStock(i.id, true);
+};
 actions['produit-libre'] = (el) => ouvrirProduitLibre({ nom: el.dataset.nom || '', lieu: el.dataset.lieu || null, retourInv: el.dataset.inv != null ? Number(el.dataset.inv) : null });
 actions['libre-lieu'] = (el) => { ui.libre.lieu = el.dataset.v; el.parentElement.querySelectorAll('.puce').forEach((p) => p.classList.toggle('actif', p === el)); };
 actions['libre-niveau'] = (el) => { ui.libre.niveau = el.dataset.v; el.parentElement.querySelectorAll('.puce').forEach((p) => p.classList.toggle('actif', p === el)); };

@@ -61,6 +61,8 @@ export const INGREDIENTS = [
 
   // Conserves
   { id: 'compote', nom: 'Compotes', rayon: 'conserves', lieu: 'placard', n: [42, 0.2, 0.1, 11.3, 1.1], fdc: 171695, pack: { q: 360, label: 'lot de 4 gourdes' }, piece: { g: 90, nom: 'gourde', pl: 'gourdes' }, mots: ['compote', 'pomme'] },
+  { id: 'soupe', nom: 'Soupe toute prête (pot ou brique)', rayon: 'conserves', lieu: 'frigo', n: [39, 1.1, 0.4, 7.9, 1.1], fdc: 171559, pack: { q: 1000, label: 'brique de 1 L ou 2 pots' }, piece: { g: 500, nom: 'pot de 50 cl', pl: 'pots de 50 cl' }, dlc: 10, ouvert: 3, mots: ['soupe', 'veloute', 'potage', 'gaspacho'] },
+  { id: 'nuggets', nom: 'Nuggets de poulet surgelés', rayon: 'surgeles', lieu: 'congelo', n: [261, 14.4, 15.4, 16.2, 0.7], fdc: 172112, pack: { q: 400, label: 'sachet de 400 g' }, piece: { g: 20, nom: 'nugget', pl: 'nuggets' }, fraction: true, mots: ['nugget'] },
   { id: 'tomconc', nom: 'Tomates concassées', rayon: 'conserves', lieu: 'placard', n: [16, 0.8, 0.3, 3.5, 1.9], fdc: 170051, pack: { q: 400, label: 'boîte de 400 g' }, fraction: true, ouvert: 3, mots: ['concassee', 'tomates pelees', 'tomate concassee', 'pulpe'] },
   { id: 'passata', nom: 'Coulis de tomate', rayon: 'conserves', lieu: 'placard', n: [24, 1.2, 0.3, 5.3, 1.5], fdc: 170054, pack: { q: 500, label: 'brique de 500 g' }, verre: 1.0, ouvert: 4, mots: ['coulis', 'passata', 'sauce tomate'] },
   { id: 'pchiches', nom: 'Pois chiches (boîte)', rayon: 'conserves', lieu: 'placard', n: [139, 7.1, 2.8, 22.5, 6.4], fdc: 173800, pack: { q: 265, label: 'boîte de 400 g (265 g égouttés)' }, fraction: true, ouvert: 3, mots: ['pois chiche'] },
@@ -74,6 +76,8 @@ export const INGREDIENTS = [
   { id: 'boeuf', nom: 'Steaks hachés 5 %', rayon: 'viande', lieu: 'congelo', n: [137, 21.4, 5.0, 0, 0], fdc: 171790, pack: { q: 1000, label: 'boîte de 10 surgelés' }, piece: { g: 100, nom: 'steak haché', pl: 'steaks hachés' }, mots: ['steak hache', 'hache', 'boeuf'] },
   { id: 'lardons', nom: 'Lardons fumés', rayon: 'viande', lieu: 'frigo', n: [393, 13.7, 37.1, 0, 0], fdc: 168277, pack: { q: 200, label: 'lot de 2 barquettes' }, piece: { g: 100, nom: 'barquette', pl: 'barquettes' }, dlc: 21, ouvert: 3, mots: ['lardon'] },
   { id: 'jambon', nom: 'Jambon blanc', rayon: 'viande', lieu: 'frigo', n: [164, 16.6, 8.8, 3.6, 1.3], fdc: 173864, pack: { q: 160, label: 'paquet de 4 tranches' }, piece: { g: 40, nom: 'tranche', pl: 'tranches' }, dlc: 10, ouvert: 3, mots: ['jambon'] },
+  { id: 'saucisse', nom: 'Saucisses (Toulouse, chipolatas…)', rayon: 'viande', lieu: 'frigo', n: [290, 13.9, 24.3, 3.0, 0], fdc: 171631, pack: { q: 500, label: 'barquette de 5' }, piece: { g: 100, nom: 'saucisse', pl: 'saucisses' }, dlc: 7, ouvert: 2, mots: ['saucisse', 'chipolata', 'toulouse', 'merguez'] },
+  { id: 'knacki', nom: 'Saucisses de Strasbourg (knacki)', rayon: 'viande', lieu: 'frigo', n: [269, 12.8, 23.7, 0.3, 0.1], fdc: 172964, pack: { q: 350, label: 'paquet de 10' }, piece: { g: 35, nom: 'saucisse', pl: 'saucisses' }, dlc: 21, ouvert: 4, mots: ['knack', 'strasbourg', 'francfort', 'saucisses fumees'] },
   { id: 'chorizo', nom: 'Chorizo', rayon: 'viande', lieu: 'frigo', n: [296, 13.6, 25.1, 3.8, 0], fdc: 173859, pack: { q: 100, label: 'paquet de 100 g' }, piece: { g: 5, nom: 'tranche', pl: 'tranches' }, dlc: 30, ouvert: 7, mots: ['chorizo'] },
   { id: 'saumon', nom: 'Pavés de saumon', cher: true, rayon: 'viande', lieu: 'congelo', n: [208, 20.4, 13.4, 0, 0], fdc: 175167, pack: { q: 250, label: 'lot de 2 pavés' }, piece: { g: 125, nom: 'pavé', pl: 'pavés' }, mots: ['saumon'] },
 
@@ -104,6 +108,9 @@ export const INGREDIENTS = [
   { id: 'bouillon', nom: 'Bouillon cube', rayon: 'condiments', lieu: 'placard', base: true, n: [267, 16.7, 13.9, 18.0, 0], fdc: 171562, piece: { g: 10, nom: 'cube', pl: 'cubes' }, mots: ['bouillon'] },
   { id: 'concentre', nom: 'Concentré de tomate', rayon: 'condiments', lieu: 'placard', base: true, n: [82, 4.3, 0.5, 18.9, 4.1], fdc: 170459, cs: 16, mots: ['concentre'] },
   { id: 'moutarde', nom: 'Moutarde', rayon: 'condiments', lieu: 'frigo', base: true, n: [60, 3.7, 3.3, 5.8, 4.0], fdc: 172234, cs: 15, mots: ['moutarde'] },
+  { id: 'bbq', nom: 'Sauce barbecue', rayon: 'condiments', lieu: 'placard', base: true, n: [172, 0.8, 0.6, 40.8, 0.9], fdc: 174523, cs: 17, mots: ['barbecue', 'bbq'] },
+  { id: 'ketchup', nom: 'Ketchup', rayon: 'condiments', lieu: 'placard', base: true, n: [101, 1.0, 0.1, 27.4, 0.3], fdc: 168556, cs: 17, mots: ['ketchup'] },
+  { id: 'mayo', nom: 'Mayonnaise', rayon: 'condiments', lieu: 'frigo', base: true, n: [680, 1.0, 74.8, 0.6, 0], fdc: 171009, cs: 14, mots: ['mayo'] },
   { id: 'vinaigre', nom: 'Vinaigre balsamique', rayon: 'condiments', lieu: 'placard', base: true, n: [88, 0.5, 0, 17.0, 0], fdc: 172241, cs: 15, mots: ['vinaigre'] },
   { id: 'curry', nom: 'Curry en poudre', rayon: 'condiments', lieu: 'placard', base: true, n: [325, 14.3, 14.0, 55.8, 53.2], fdc: 170924, cc: 2, mots: ['curry'] },
   { id: 'paprika', nom: 'Paprika', rayon: 'condiments', lieu: 'placard', base: true, n: [282, 14.1, 12.9, 54.0, 34.9], fdc: 171329, cc: 2, mots: ['paprika'] },
@@ -130,4 +137,5 @@ export const SUBS = {
   pain: ['painmie'], painmie: ['pain'],
   champignon: ['courgette'], courgette: ['champignon', 'poivron'], poivron: ['courgette'],
   lardons: ['chorizo'], jambon: ['dinde'],
+  saucisse: ['knacki'], knacki: ['saucisse'],
 };
