@@ -404,3 +404,65 @@ export function nbRestes(state, d, c) {
   for (const [, cr] of Object.entries(state.plan)) for (const s of Object.values(cr)) if (s.src === k) n++;
   return n;
 }
+
+// ---------- Noms et étapes adaptés aux remplacements ----------
+// Mots utilisés dans les noms/étapes de recettes pour chaque aliment, et mot à écrire quand il en remplace un autre.
+const TERMES = {
+  poulet: [['blancs de poulet', 'poulet'], 'poulet'], dinde: [['escalopes de dinde', 'dinde'], 'dinde'],
+  boeuf: [['steaks hachés', 'steak haché', 'viande hachée', 'bœuf', 'boeuf'], 'steak haché'],
+  lardons: [['lardons'], 'lardons'], chorizo: [['chorizo'], 'chorizo'], jambon: [['jambon'], 'jambon'],
+  saucisse: [['saucisses', 'saucisse'], 'saucisses'], knacki: [['saucisses', 'saucisse', 'knacki'], 'saucisses'],
+  brocoli: [['brocoli'], 'brocoli'], epinards: [['épinards'], 'épinards'], haricots: [['haricots verts'], 'haricots verts'],
+  petitspois: [['petits pois'], 'petits pois'], melange: [['poêlée de légumes', 'légumes'], 'légumes'], choufleur: [['chou-fleur'], 'chou-fleur'],
+  poivron: [['poivrons', 'poivron'], 'poivron'], champignon: [['champignons'], 'champignons'], courgette: [['courgettes', 'courgette'], 'courgette'],
+  poireau: [['poireaux'], 'poireaux'], pates: [['pâtes'], 'pâtes'], nouilles: [['nouilles'], 'nouilles'], riz: [['riz'], 'riz'],
+  couscous: [['semoule'], 'semoule'], quinoa: [['quinoa'], 'quinoa'],
+  emmental: [['emmental'], 'emmental'], mozza: [['mozzarella'], 'mozzarella'], parmesan: [['parmesan'], 'parmesan'], feta: [['feta'], 'feta'],
+  creme: [['crème'], 'crème'], coco: [['lait de coco', 'coco'], 'crème'], pchiches: [['pois chiches'], 'pois chiches'], hrouges: [['haricots rouges'], 'haricots rouges'],
+  tomconc: [['tomates concassées'], 'tomates concassées'], passata: [['coulis de tomate'], 'coulis de tomate'],
+  mais: [['maïs'], 'maïs'], tomate: [['tomates', 'tomate'], 'tomate'], oignon: [['oignons', 'oignon'], 'oignon'], citron: [['citron'], 'citron'],
+  pain: [['baguette'], 'pain'], painmie: [['pain de mie'], 'pain de mie'], skyr: [['skyr'], 'skyr'], yaourt: [['yaourt'], 'yaourt'],
+};
+const echapRe = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+// genre/nombre des mots de remplacement, pour accorder « au / à la / aux »
+const ACCORD = { 'steak haché': 'm', poulet: 'm', dinde: 'f', lardons: 'p', chorizo: 'm', jambon: 'm', saucisses: 'p', brocoli: 'm', 'épinards': 'p', 'haricots verts': 'p', 'petits pois': 'p', 'légumes': 'p', 'chou-fleur': 'm', poivron: 'm', champignons: 'p', courgette: 'f', poireaux: 'p', 'pâtes': 'p', nouilles: 'p', riz: 'm', semoule: 'f', quinoa: 'm', emmental: 'm', mozzarella: 'f', parmesan: 'm', feta: 'f', 'crème': 'f', 'pois chiches': 'p', 'haricots rouges': 'p', 'tomates concassées': 'p', 'coulis de tomate': 'm', pain: 'm', 'pain de mie': 'm', skyr: 'm', yaourt: 'm' };
+function accorder(txt, mot) {
+  const g = ACCORD[mot]; if (!g) return txt;
+  const art = g === 'p' ? 'aux' : g === 'f' ? 'à la' : 'au';
+  return txt.replace(new RegExp(`(^|[^\\p{L}])(aux|au|à la) (${echapRe(mot)})(?![\\p{L}])`, 'giu'), (m, a, _x, w) => `${a}${art} ${w}`);
+}
+export function adapterTexte(txt, remplace) {
+  if (!txt || !remplace || !remplace.length) return txt;
+  let out = txt;
+  for (const { de, par } of remplace) {
+    const a = TERMES[de]; const b = TERMES[par]; if (!a || !b) continue;
+    for (const mot of a[0]) {
+      const re = new RegExp(`(^|[^\\p{L}])(${echapRe(mot)})(?![\\p{L}])`, 'giu');
+      if (re.test(out)) {
+        out = out.replace(re, (m, avant, trouve) => avant + (trouve[0] === trouve[0].toUpperCase() ? b[1][0].toUpperCase() + b[1].slice(1) : b[1]));
+        out = accorder(out, b[1]);
+        break;
+      }
+    }
+  }
+  // évite « saucisses et saucisses » si deux remplacements tombent sur le même mot
+  return out.replace(/(\p{L}[\p{L} ]*?) et \1\b/giu, '$1');
+}
+// Nom du plat avec les remplacements, sans les ingrédients facultatifs absents ou non aimés.
+export function nomAdapte(state, r, remplace) {
+  let nom = adapterTexte(r.nom, remplace);
+  const np = state.naimePas || [];
+  for (const [id] of r.ing) {
+    if (!OPTIONNELS.has(id) || !TERMES[id]) continue;
+    if (!np.includes(id) && quantite(state, id) > 0) continue;
+    for (const mot of TERMES[id][0]) {
+      const m = echapRe(mot);
+      const avant = nom;
+      nom = nom.replace(new RegExp(`(,| et| aux?| à la| à l'| au| de la| de)\\s+${m}(?![\\p{L}])`, 'iu'), '');
+      if (nom !== avant) break;
+    }
+  }
+  // « A, B » en fin de nom → « A et B »
+  if (nom !== r.nom && / et /.test(r.nom) && !/ et /.test(nom) && /, /.test(nom)) nom = nom.replace(/, ([^,]+)$/, ' et $1');
+  return nom.trim();
+}

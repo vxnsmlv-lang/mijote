@@ -135,7 +135,7 @@ function vueAccueil() {
       <p class="sur-titre">${E.relDay(d) === "aujourd'hui" ? (c === 'diner' ? 'Ce soir' : 'Ce midi') : esc(E.relDay(d)) + ', ' + E.nomCreneau(S, d, c).toLowerCase()}</p>
       ${r ? `
         <div class="repas-ligne" data-a="voir-recette" data-r="${r.id}" data-d="${d}" data-c="${c}">${vignette(r, 'grande')}
-          <div><h2>${esc(r.nom)}</h2><p class="meta">${ic('horloge')} ${tempsTotal(r)} min · ${esc(r.ustensiles)}</p>
+          <div><h2>${esc(nomPlat(r, s))}</h2><p class="meta">${ic('horloge')} ${tempsTotal(r)} min · ${esc(r.ustensiles)}</p>
           ${s.role === 'restes' ? '<span class="pastille sauge">Restes : rien à cuisiner</span>' : s.portions > 1 ? `<span class="pastille rose">Cuisine ${s.portions} portions</span>` : ''}</div></div>
         ${noteGamelle(d, c, s)}
         <div class="rangee">
@@ -210,13 +210,23 @@ function vueSemaine() {
   }
   return h;
 }
+function remplDe(s) {
+  if (!s) return null; if (s.remplace) return s.remplace;
+  if (s.src) { const [d, c] = s.src.split('|'); return E.getSlot(S, d, c)?.remplace || null; }
+  return null;
+}
+// Nom du plat adapté à ce qui remplace (ou manque) dans ta cuisine.
+function nomPlat(r, s = null, a = null) {
+  const rp = remplDe(s) || a?.remplace || (s ? null : E.analyse(S, r, 1, {}).remplace);
+  return E.nomAdapte(S, r, rp || []);
+}
 function carteCreneau(d, c) {
   const s = E.getSlot(S, d, c); const r = s?.r ? recetteDe(s.r) : null;
   const passe = !E.aVenir(d, c);
   const cible = ui.deplacer && !passe ? `data-a="deposer" data-d="${d}" data-c="${c}"` : '';
   const statut = s?.statut === 'mange' ? '<span class="pastille sauge">Mangé</span>' : s?.statut === 'pas-mange' ? '<span class="pastille creme">Pas mangé ici</span>' : '';
   let corps;
-  if (r) corps = `<div class="creneau-corps" ${cible || `data-a="voir-recette" data-r="${r.id}" data-d="${d}" data-c="${c}"`}>${vignette(r)}<div><p class="creneau-nom">${esc(r.nom)}</p>
+  if (r) corps = `<div class="creneau-corps" ${cible || `data-a="voir-recette" data-r="${r.id}" data-d="${d}" data-c="${c}"`}>${vignette(r)}<div><p class="creneau-nom">${esc(nomPlat(r, s))}</p>
       <p class="meta">${s.role === 'restes' ? 'Restes' : `${tempsTotal(r)} min${s.portions > 1 ? ` · ${s.portions} portions` : ''}`}${s.pret ? ' · déjà préparé' : ''}${s.verrou ? ' · ' + ic('cadenas', 'mini') : ''}</p>${statut}</div></div>`;
   else if (s?.role === 'libre') corps = `<div class="creneau-corps" ${cible}><div class="vign vide"></div><div><p class="creneau-nom">Libre</p><p class="meta">Pas de plat prévu</p></div></div>`;
   else corps = `<div class="creneau-corps" ${cible || `data-a="choisir-plat" data-d="${d}" data-c="${c}"`}><div class="vign vide">${ic('plus')}</div><div><p class="creneau-nom discret">À compléter</p><p class="meta">${S.courses.conseil && d >= S.courses.conseil && (!S.courses.date || d < S.courses.date) ? 'Stock insuffisant avant les courses' : 'Touche pour choisir un plat'}</p></div></div>`;
@@ -245,7 +255,7 @@ function vueRecettes() {
     ${ui.filtre === 'finir' && !af.length ? '<p class="discret vide">Rien ne presse dans ta cuisine en ce moment.</p>' : ''}
     <div class="liste-recettes">${list.map((r) => `
       <article class="carte-recette" data-a="voir-recette" data-r="${r.id}">${vignette(r)}
-        <div><h3>${esc(r.nom)}</h3><p class="meta">${ic('horloge')} ${tempsTotal(r)} min · ${esc(r.cuisine)}</p>
+        <div><h3>${esc(nomPlat(r))}</h3><p class="meta">${ic('horloge')} ${tempsTotal(r)} min · ${esc(r.cuisine)}</p>
         <div class="rangee-puces">${etatRecette(r)}${S.favoris.includes(r.id) ? `<span class="pastille rose">${ic('coeur', 'mini')}</span>` : ''}</div></div>
       </article>`).join('') || '<p class="discret vide">Aucune recette ici pour le moment.</p>'}</div>
     <button class="btn plein large" data-a="nouvelle-recette">${ic('plus')} Ajouter ma recette</button>`;
@@ -259,7 +269,7 @@ function ficheRecette(r, ctx = {}) {
   const remplace = slot?.remplace || a.remplace;
   return `<div class="fiche">
     ${S.photos[r.id] ? `<div class="fiche-photo" style="background-image:url('${S.photos[r.id]}')"></div>` : `<div class="fiche-photo ${['m-vichy', 'm-pois', 'm-etoiles', 'm-marbre'][r.nom.length % 4]}"></div>`}
-    <div class="fiche-tete"><h2 class="titre-serif">${esc(r.nom)}</h2>
+    <div class="fiche-tete"><h2 class="titre-serif">${esc(nomPlat(r, slot, a))}</h2>
       <button class="btn-rond ${S.favoris.includes(r.id) ? 'rose' : ''}" data-a="favori" data-r="${r.id}" aria-label="Favori">${ic('coeur')}</button></div>
     <div class="infos"><span>${ic('horloge')} Préparation ${r.prep} min</span><span>Cuisson ${r.cuisson} min</span><span>${esc(r.ustensiles)}</span></div>
     <div class="portions">Pour <button class="btn-rond petit" data-a="portions" data-p="${Math.max(1, portions - 1)}" data-r="${r.id}">−</button><b>${portions} portion${portions > 1 ? 's' : ''}</b><button class="btn-rond petit" data-a="portions" data-p="${Math.min(4, portions + 1)}" data-r="${r.id}">+</button></div>
@@ -453,7 +463,7 @@ const actions = {
     if (s.role === 'restes') { fermerFeuille(); maj(); toast("C'est noté.", true); return; }
     // Proposer de reporter
     const libres = E.slotsEntre(S, E.today(), E.addDays(E.today(), 6)).filter(([d2, c2]) => E.aVenir(d2, c2) && !(d2 === d && c2 === c)).slice(0, 8);
-    feuille(`<h2 class="titre-serif">Que faire de « ${esc(r.nom)} » ?</h2><p class="discret">Les ingrédients restent dans ton stock.</p>
+    feuille(`<h2 class="titre-serif">Que faire de « ${esc(nomPlat(r, s))} » ?</h2><p class="discret">Les ingrédients restent dans ton stock.</p>
       <div class="choix-liste">${libres.map(([d2, c2]) => { const s2 = E.getSlot(S, d2, c2); return `<button class="choix-ligne" data-a="reporter" data-d="${d}" data-c="${c}" data-d2="${d2}" data-c2="${c2}">Le reporter à ${esc(E.relDay(d2))}, ${E.nomCreneau(S, d2, c2).toLowerCase()}<small>${s2?.r ? 'à la place de ' + esc(recetteDe(s2.r)?.nom || '') : 'créneau libre'}</small></button>`; }).join('')}
       <button class="choix-ligne discret" data-a="abandonner" data-d="${d}" data-c="${c}">Ne pas le reporter</button></div>`);
   },
@@ -475,7 +485,7 @@ const actions = {
     const alt = E.toutesRecettes(S).map((r) => ({ r, a: E.analyse(S, r, 1, {}) })).filter((x) => x.a.ok && x.r.id !== E.getSlot(S, d, c)?.r && !E.exclue(S, x.r))
       .sort((x, y) => (y.a.couverture - x.a.couverture) || (tempsTotal(x.r) - tempsTotal(y.r))).slice(0, 3);
     feuille(`<h2 class="titre-serif">Faisable tout de suite</h2><p class="discret">Avec ce que tu as en stock.</p>
-      ${alt.length ? `<div class="liste-recettes">${alt.map(({ r }) => `<article class="carte-recette" data-a="remplacer-plat" data-d="${d}" data-c="${c}" data-r="${r.id}">${vignette(r)}<div><h3>${esc(r.nom)}</h3><p class="meta">${ic('horloge')} ${tempsTotal(r)} min</p></div></article>`).join('')}</div>`
+      ${alt.length ? `<div class="liste-recettes">${alt.map(({ r, a }) => `<article class="carte-recette" data-a="remplacer-plat" data-d="${d}" data-c="${c}" data-r="${r.id}">${vignette(r)}<div><h3>${esc(nomPlat(r, null, a))}</h3><p class="meta">${ic('horloge')} ${tempsTotal(r)} min</p></div></article>`).join('')}</div>`
       : '<p>Aucun plat complet possible avec ton stock actuel. Regarde la liste de courses.</p>'}
       <button class="btn secondaire large" data-a="choisir-plat" data-d="${d}" data-c="${c}">Voir toutes les recettes</button>`);
   },
@@ -483,7 +493,7 @@ const actions = {
     const { d, c } = el.dataset;
     const list = E.toutesRecettes(S).map((r) => ({ r, a: E.analyse(S, r, 1, {}) })).sort((x, y) => y.a.couverture - x.a.couverture);
     feuille(`<h2 class="titre-serif">Choisir un plat</h2><p class="discret">${esc(E.relDay(d))}, ${E.nomCreneau(S, d, c).toLowerCase()}</p>
-      <div class="liste-recettes">${list.map(({ r, a }) => `<article class="carte-recette" data-a="remplacer-plat" data-d="${d}" data-c="${c}" data-r="${r.id}">${vignette(r)}<div><h3>${esc(r.nom)}</h3><p class="meta">${tempsTotal(r)} min</p>${a.ok ? `<span class="pastille ok">${ic('check')} Faisable</span>` : `<span class="pastille manque">Il manque ${a.manque.filter((m) => !m.base).length}</span>`}</div></article>`).join('')}</div>`, { classe: 'haute' });
+      <div class="liste-recettes">${list.map(({ r, a }) => `<article class="carte-recette" data-a="remplacer-plat" data-d="${d}" data-c="${c}" data-r="${r.id}">${vignette(r)}<div><h3>${esc(nomPlat(r, null, a))}</h3><p class="meta">${tempsTotal(r)} min</p>${a.ok ? `<span class="pastille ok">${ic('check')} Faisable</span>` : `<span class="pastille manque">Il manque ${a.manque.filter((m) => !m.base).length}</span>`}</div></article>`).join('')}</div>`, { classe: 'haute' });
   },
   'remplacer-plat': (el) => {
     const { d, c, r } = el.dataset; const avant = snap(); const s = E.getSlot(S, d, c);
@@ -537,7 +547,7 @@ const actions = {
     for (const [d, c] of E.slotsEntre(S, t, E.addDays(t, 5))) { const s = E.getSlot(S, d, c); if (s?.role === 'cuisine' && s.statut === 'prevu' && !s.pret && E.aVenir(d, c)) { const r = recetteDe(s.r); if (r && r.garde >= 3 - Math.min(2, E.diffDays(t, d))) cands.push([d, c, r]); } }
     feuille(`<h2 class="titre-serif">Séance batch cooking</h2>
       <p class="discret">Choisis 2 ou 3 plats des prochains jours à préparer d'un coup. Seuls ceux qui se gardent assez longtemps sont proposés.</p>
-      <div class="choix-liste">${cands.map(([d, c, r], i) => `<label class="choix-ligne coche-ligne"><input type="checkbox" data-i="batch" value="${d}|${c}" ${i < 3 ? 'checked' : ''}><span>${esc(r.nom)}<small>prévu ${esc(E.relDay(d))}, ${E.nomCreneau(S, d, c).toLowerCase()} · se garde ${r.garde} j</small></span></label>`).join('') || '<p>Aucun plat adapté dans les 5 prochains jours. Ajoute des plats « batch » depuis les recettes.</p>'}</div>
+      <div class="choix-liste">${cands.map(([d, c, r], i) => `<label class="choix-ligne coche-ligne"><input type="checkbox" data-i="batch" value="${d}|${c}" ${i < 3 ? 'checked' : ''}><span>${esc(nomPlat(r, E.getSlot(S, d, c)))}<small>prévu ${esc(E.relDay(d))}, ${E.nomCreneau(S, d, c).toLowerCase()} · se garde ${r.garde} j</small></span></label>`).join('') || '<p>Aucun plat adapté dans les 5 prochains jours. Ajoute des plats « batch » depuis les recettes.</p>'}</div>
       ${cands.length ? '<button class="btn plein large" data-a="batch-plan">Voir le déroulé</button>' : ''}`, { classe: 'haute' });
   },
   'batch-plan': () => {
@@ -550,7 +560,7 @@ const actions = {
       <p class="discret">Environ ${Math.max(...rs.map((x) => tempsTotal(x.r))) + rs.slice(1).reduce((a, x) => a + x.r.prep, 0)} min · ${nbBoites} portion${nbBoites > 1 ? 's' : ''} à mettre en boîte${nbBoites > 4 ? ' : tu as 3-4 boîtes, garde une assiette couverte de film pour le reste' : ''}.</p>
       <h3>1. Sors tout</h3><ul class="ingredients">${Object.entries(total).filter(([id]) => id !== 'sel').map(([id, g]) => `<li><span class="ing-nom">${esc(ING[id].nom)}</span><span class="ing-q">${esc(ING[id].base ? '' : E.mesureComplete(id, g))}</span></li>`).join('')}</ul>
       <h3>2. Coupe et prépare tout d'abord</h3><p>Épluche et coupe tous les légumes, la viande et les oignons de toutes les recettes, chacun dans son bol ou sur une assiette. Ça évite de laver la planche plusieurs fois.</p>
-      ${rs.map((x, i) => `<h3>${i + 3}. ${esc(x.r.nom)} ${i === 0 ? '<small>(le plus long, à lancer en premier)</small>' : '<small>(pendant que le précédent mijote)</small>'}</h3><ol class="etapes">${x.r.etapes.map((e) => `<li>${esc(e)}</li>`).join('')}</ol>`).join('')}
+      ${rs.map((x, i) => `<h3>${i + 3}. ${esc(nomPlat(x.r, x.s))} ${i === 0 ? '<small>(le plus long, à lancer en premier)</small>' : '<small>(pendant que le précédent mijote)</small>'}</h3><ol class="etapes">${x.r.etapes.map((e) => `<li>${esc(e)}</li>`).join('')}</ol>`).join('')}
       <h3>${rs.length + 3}. Range</h3><p>Laisse tiédir 30 minutes maximum, puis mets en boîtes fermées au frigo. Note le jour sur la boîte si tu peux.</p>
       <button class="btn plein large" data-a="batch-fait" data-l="${esc(choisis.map((x) => x.join('|')).join(','))}">${ic('check')} C'est fait, tout est en boîte</button>`, { classe: 'haute' });
   },
@@ -727,7 +737,7 @@ function libererRestes(d, c) { const k = E.slotKey(d, c); for (const [dx, cr] of
 function ouvrirCuisine(d, c) {
   const s = E.getSlot(S, d, c); const r = recetteDe(s.r);
   const stockIds = INGREDIENTS.filter((i) => !i.base && E.quantite(S, i.id) > 0 && !r.ing.some(([id]) => id === i.id));
-  feuille(`<h2 class="titre-serif">J'ai cuisiné</h2><p><b>${esc(r.nom)}</b> pour ${s.portions} portion${s.portions > 1 ? 's' : ''}.</p>
+  feuille(`<h2 class="titre-serif">J'ai cuisiné</h2><p><b>${esc(nomPlat(r, s))}</b> pour ${s.portions} portion${s.portions > 1 ? 's' : ''}.</p>
     <p class="discret">Les ingrédients de la recette seront retirés de ton stock. Tu as changé quelque chose ?</p>
     <h3>J'ai enlevé</h3><div class="puces">${r.ing.filter(([id]) => !ING[id].base).map(([id]) => `<button class="puce choix" data-a="basculer" data-i2="retrait" data-id="${id}">${esc(ING[id].nom)}</button>`).join('')}</div>
     <h3>J'ai ajouté</h3><select data-i="ajout-cuisine"><option value="">Choisir dans mon stock…</option>${stockIds.map((i) => `<option value="${i.id}">${esc(i.nom)}</option>`).join('')}</select>
