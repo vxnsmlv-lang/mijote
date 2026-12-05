@@ -297,7 +297,9 @@ function vueStock() {
   h += `<div class="onglets">${lieux.map(([k, l]) => `<button class="${ui.lieu === k ? 'actif' : ''}" data-a="lieu" data-l="${k}">${l}</button>`).join('')}</div>`;
   if (ui.lieu === 'condiments') {
     const b = INGREDIENTS.filter((i) => i.base);
+    const ac = S.autres.filter((x) => x.lieu === 'condiments');
     h += `<p class="discret">Touche pour indiquer si tu en as.</p><div class="puces">${b.map((i) => `<button class="puce choix ${E.quantite(S, i.id) ? 'actif' : ''}" data-a="base" data-id="${i.id}">${esc(i.nom)}</button>`).join('')}</div>`;
+    h += `<p class="sur-titre petit-titre">Mes autres condiments</p><div class="puces">${ac.map((x) => `<button class="puce choix actif" data-a="edit-autre" data-id="${x.id}">${esc(x.nom)}</button>`).join('')}<button class="puce" data-a="produit-libre" data-lieu="condiments">${ic('plus')} Ajouter</button></div>`;
     return h;
   }
   const items = INGREDIENTS.filter((i) => !i.base && E.quantite(S, i.id) > 0 && (S.stock[i.id]?.lieu || i.lieu) === ui.lieu);
@@ -585,6 +587,7 @@ const actions = {
 
   // ----- stock
   base: (el) => { const id = el.dataset.id; const s = S.stock[id] || (S.stock[id] = {}); s.a = !s.a; maj(); },
+  'suppr-stock': (el) => { const avant = snap(); const id = el.dataset.id; delete S.stock[id]; fermerFeuille(); maj({ snapshot: avant }); toast(`${ING[id].nom} supprimé.`, true); },
   'edit-stock': (el) => ouvrirEditionStock(el.dataset.id),
   niveau: (el) => {
     const id = el.dataset.id; const i = ING[id]; const v = el.dataset.v; const avant = snap();
@@ -616,7 +619,11 @@ const actions = {
   },
   'edit-autre': (el) => ouvrirProduitLibre({ id: el.dataset.id }),
   'niveau-autre': (el) => { const x = S.autres.find((a) => a.id === el.dataset.id); x.niveau = el.dataset.v; fermerFeuille(); maj({ replan: false }); },
-  'suppr-autre': (el) => { S.autres = S.autres.filter((a) => a.id !== el.dataset.id); fermerFeuille(); maj({ replan: false }); },
+  'suppr-autre': (el) => {
+    const avant = snap(); const x = S.autres.find((a) => a.id === el.dataset.id); S.autres = S.autres.filter((a) => a !== x);
+    if (ui.libre?.retourInv != null) { sauver(S); ouvrirInventaire(ui.libre.retourInv); toast(`${x?.nom || 'Produit'} supprimé.`); return; }
+    fermerFeuille(); maj({ replan: false, snapshot: avant }); toast(`${x?.nom || 'Produit'} supprimé.`, true);
+  },
   scanner: () => ouvrirScan(),
   'scan-associer': (el) => associerScan(el.dataset.id),
   'scan-autre': () => associerScan(null),
@@ -744,7 +751,8 @@ function ouvrirEditionStock(id, ajout = false) {
     <div class="puces niveaux">${['plein', 'entame', 'presque', 'epuise'].map((v) => `<button class="puce choix ${niv === v && !ajout ? 'actif' : ''}" data-a="niveau" data-id="${id}" data-v="${v}">${E.NIVEAUX[v]}</button>`).join('')}</div>
     <label class="formulaire">Date limite (facultatif)<input type="date" data-i="dlc" data-id="${id}" value="${s.dlc || ''}"></label>
     ${i.ouvert && E.quantite(S, id) > 0 ? `<label class="interrupteur"><input type="checkbox" data-a="ouvert" data-id="${id}" ${s.ouvert ? 'checked' : ''}><span>Ouvert${s.ouvert ? ` depuis le ${esc(E.fmtDate(s.ouvert, { jour: false }))}` : ''} (à finir en ${i.ouvert} jours environ)</span></label>` : ''}
-    <label class="formulaire">Rangé dans<select data-i="lieu-stock" data-id="${id}">${Object.entries(LIEUX).map(([k, l]) => `<option value="${k}" ${(s.lieu || i.lieu) === k ? 'selected' : ''}>${l}</option>`).join('')}</select></label>`);
+    <label class="formulaire">Rangé dans<select data-i="lieu-stock" data-id="${id}">${Object.entries(LIEUX).map(([k, l]) => `<option value="${k}" ${(s.lieu || i.lieu) === k ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
+    ${E.quantite(S, id) > 0 ? `<button class="lien danger" data-a="suppr-stock" data-id="${id}">Supprimer de ma cuisine</button>` : ''}`);
 }
 function ouvrirAjoutStock() {
   feuille(`<h2 class="titre-serif">Ajouter un produit</h2>
@@ -755,7 +763,7 @@ const normTxt = (s) => (s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowe
 function listeAjout(q) {
   const n = normTxt(q);
   const cat = INGREDIENTS.filter((i) => !i.base && (!n || normTxt(i.nom).includes(n) || (i.mots || []).some((w) => n.includes(w) || (n.length >= 3 && w.includes(n)))));
-  const libre = `<button class="choix-ligne mis-en-avant" data-a="produit-libre" data-nom="${esc(q.trim())}"><span>${ic('plus')} ${q.trim() ? `Ajouter « ${esc(q.trim())} »` : 'Ajouter un autre produit (nom libre)'}</span><small>Frigo, congélo ou placard, avec la quantité que tu veux</small></button>`;
+  const libre = `<button class="choix-ligne mis-en-avant" data-a="produit-libre" data-nom="${esc(q.trim())}"><span>${ic('plus')} ${q.trim() ? `Ajouter « ${esc(q.trim())} »` : 'Ajouter un autre produit (nom libre)'}</span><small>Frigo, congélo, placard ou condiments, avec la quantité que tu veux</small></button>`;
   const deja = S.autres.filter((x) => n && normTxt(x.nom).includes(n)).map((x) => `<button class="choix-ligne" data-a="edit-autre" data-id="${x.id}">${esc(x.nom)}<small>déjà dans ta cuisine · ${esc(libelleAutre(x))}</small></button>`).join('');
   const catHtml = cat.map((i) => `<button class="choix-ligne" data-a="choix-ajout" data-id="${i.id}">${esc(i.nom)}<small>${esc(RAYONS[i.rayon])}${E.quantite(S, i.id) > 0 ? ' · déjà : ' + esc(E.libelleStock(S, i.id)) : ''}</small></button>`).join('');
   if (n && cat.length) return `<p class="sur-titre petit-titre">Reconnu par Mijote (utilisé dans les menus)</p>` + catHtml + deja + `<p class="sur-titre petit-titre">Ce n'est pas ça ?</p>` + libre;
@@ -765,8 +773,8 @@ const libelleAutre = (x) => (x.nb ? `${x.nb} · ` : '') + E.NIVEAUX[x.niveau];
 // Fiche d'un produit libre (nouveau ou existant)
 function ouvrirProduitLibre({ id = null, nom = '', lieu = null, code = null, retourInv = null } = {}) {
   const x = id ? S.autres.find((a) => a.id === id) : null;
-  ui.libre = { id, code, retourInv, lieu: x?.lieu || lieu || (ui.lieu === 'condiments' ? 'placard' : ui.lieu) || 'frigo', niveau: x?.niveau || 'plein' };
-  const lieux = [['frigo', 'Frigo'], ['congelo', 'Congélo'], ['placard', 'Placard']];
+  ui.libre = { id, code, retourInv, lieu: x?.lieu || lieu || ui.lieu || 'frigo', niveau: x?.niveau || 'plein' };
+  const lieux = [['frigo', 'Frigo'], ['congelo', 'Congélo'], ['placard', 'Placard'], ['condiments', 'Condiments et épices']];
   feuille(`<h2 class="titre-serif">${x ? 'Modifier le produit' : 'Nouveau produit'}</h2>
     <label class="formulaire">Nom<input type="text" data-i="libre-nom" value="${esc(x?.nom || nom)}" placeholder="ex. sauce barbecue"></label>
     <p class="etiquette">Rangé dans</p>
@@ -777,11 +785,14 @@ function ouvrirProduitLibre({ id = null, nom = '', lieu = null, code = null, ret
     <label class="formulaire">Date limite (facultatif)<input type="date" data-i="libre-dlc" value="${x?.dlc || ''}"></label>
     ${x ? (() => { const m = correspondance(x.nom); return m ? `<button class="choix-ligne mis-en-avant" data-a="convertir-autre" data-id="${x.id}" data-ing="${m.id}"><span>C'est « ${esc(m.nom)} » ?</span><small>Mijote connaît cet aliment : touche ici pour qu'il soit utilisé dans tes menus</small></button>` : ''; })() : ''}
     <button class="btn plein large" data-a="libre-ok">${x ? 'Enregistrer' : 'Ajouter à ma cuisine'}</button>
-    ${x ? `<button class="lien danger" data-a="suppr-autre" data-id="${x.id}">Je n'en ai plus</button>` : ''}`, { classe: 'haute' });
+    ${x ? `<button class="lien danger" data-a="suppr-autre" data-id="${x.id}">Supprimer de ma cuisine</button>` : ''}`, { classe: 'haute' });
 }
 function correspondance(nom) {
   const n = normTxt(nom); if (!n) return null;
-  return INGREDIENTS.find((i) => normTxt(i.nom) === n) || INGREDIENTS.find((i) => (i.mots || []).some((w) => n.includes(w))) || null;
+  const exact = INGREDIENTS.find((i) => normTxt(i.nom) === n); if (exact) return exact;
+  let best = null; let lg = 0;
+  for (const i of INGREDIENTS) for (const w of i.mots || []) if (n.includes(w) && w.length > lg) { best = i; lg = w.length; }
+  return best;
 }
 actions['convertir-autre'] = (el) => {
   const x = S.autres.find((a) => a.id === el.dataset.id); const i = ING[el.dataset.ing]; if (!x || !i) return;
@@ -821,8 +832,8 @@ function ouvrirInventaire(n) {
   };
   feuille(`<p class="sur-titre">Étape ${n + 1} sur 4</p><h2 class="titre-serif">${lieu === 'condiments' ? 'Condiments et épices' : LIEUX[lieu]}</h2>
     <p class="discret">${lieu === 'condiments' ? "Tu en as chez toi ?" : "Pour chaque aliment, indique ce qu'il te reste. Les pièces se comptent."}</p>
-    ${lieu !== 'condiments' ? `<button class="btn secondaire large" data-a="produit-libre" data-lieu="${lieu}" data-inv="${n}">${ic('plus')} Ajouter un produit qui n'est pas dans la liste</button>` : ''}
-    <div class="inventaire">${lieu !== 'condiments' ? S.autres.filter((x) => x.lieu === lieu).map((x) => `<div class="inv-ligne"><span>${esc(x.nom)}</span><div class="puces"><button class="puce choix actif" data-a="inv-autre" data-id="${x.id}" data-n="${n}">${esc(libelleAutre(x))} · modifier</button></div></div>`).join('') : ''}
+    ${true ? `<button class="btn secondaire large" data-a="produit-libre" data-lieu="${lieu}" data-inv="${n}">${ic('plus')} Ajouter un produit qui n'est pas dans la liste</button>` : ''}
+    <div class="inventaire">${true ? S.autres.filter((x) => x.lieu === lieu).map((x) => `<div class="inv-ligne"><span>${esc(x.nom)}</span><div class="puces"><button class="puce choix actif" data-a="inv-autre" data-id="${x.id}" data-n="${n}">${esc(libelleAutre(x))} · modifier</button></div></div>`).join('') : ''}
       ${items.map(ligne).join('')}</div>
     <button class="btn plein large" data-a="inv-suivant" data-n="${n + 1}">${n < 3 ? 'Suivant' : 'Terminer'}</button>`, { classe: 'haute' });
 }

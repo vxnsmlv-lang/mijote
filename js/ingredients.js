@@ -108,6 +108,7 @@ export const INGREDIENTS = [
   { id: 'bouillon', nom: 'Bouillon cube', rayon: 'condiments', lieu: 'placard', base: true, n: [267, 16.7, 13.9, 18.0, 0], fdc: 171562, piece: { g: 10, nom: 'cube', pl: 'cubes' }, mots: ['bouillon'] },
   { id: 'concentre', nom: 'Concentré de tomate', rayon: 'condiments', lieu: 'placard', base: true, n: [82, 4.3, 0.5, 18.9, 4.1], fdc: 170459, cs: 16, mots: ['concentre'] },
   { id: 'moutarde', nom: 'Moutarde', rayon: 'condiments', lieu: 'frigo', base: true, n: [60, 3.7, 3.3, 5.8, 4.0], fdc: 172234, cs: 15, mots: ['moutarde'] },
+  { id: 'ailpoudre', nom: 'Ail en poudre / ail semoule', rayon: 'condiments', lieu: 'placard', base: true, n: [331, 16.6, 0.7, 72.7, 9.0], fdc: 171325, cc: 3, mots: ['ail semoule', 'ail en poudre', 'ail poudre', 'ail deshydrate'] },
   { id: 'bbq', nom: 'Sauce barbecue', rayon: 'condiments', lieu: 'placard', base: true, n: [172, 0.8, 0.6, 40.8, 0.9], fdc: 174523, cs: 17, mots: ['barbecue', 'bbq'] },
   { id: 'ketchup', nom: 'Ketchup', rayon: 'condiments', lieu: 'placard', base: true, n: [101, 1.0, 0.1, 27.4, 0.3], fdc: 168556, cs: 17, mots: ['ketchup'] },
   { id: 'mayo', nom: 'Mayonnaise', rayon: 'condiments', lieu: 'frigo', base: true, n: [680, 1.0, 74.8, 0.6, 0], fdc: 171009, cs: 14, mots: ['mayo'] },
@@ -137,5 +138,5 @@ export const SUBS = {
   pain: ['painmie'], painmie: ['pain'],
   champignon: ['courgette'], courgette: ['champignon', 'poivron'], poivron: ['courgette'],
   lardons: ['chorizo'], jambon: ['dinde'],
-  saucisse: ['knacki'], knacki: ['saucisse'],
+  saucisse: ['knacki'], knacki: ['saucisse'], ail: ['ailpoudre'],
 };
